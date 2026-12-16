@@ -19,15 +19,16 @@ import { usePublication } from './publication'
 import { cn } from '@/lib/utils'
 
 import { Rivets, Wordmark, column } from './chrome'
-import { brand, LOCALES, LOCALE_KEY, localeParam, localizedPath, type Locale } from './i18n'
+import { brand, LOCALE_KEY, localeParam, localizedPath, type Locale } from './i18n'
 import { DocLink, exactActive } from './links'
 import { turnTheme, useTheme, warmTheme } from './theme'
 import { communityName } from './space/model'
 import { UI, inspirationLabel, sitesLabel } from './ui'
 
 import { AccountButton } from './account'
+import { PreferenceContent, PreferenceTriggers, TypographyPanel } from './typography-menu'
 import {
-  GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger,
+  GlassDropdownMenu,
 } from '@/components/liquid-glass/glass-dropdown-menu'
 
 type MenuId = 'docs'
@@ -46,32 +47,20 @@ function sectionFor(path: string): Section {
 function LanguageMenu({ locale }: { locale: Locale }) {
   const navigate = useNavigate()
   const t = UI[locale].lang
+  const [typography, showType] = useState(false)
   function switchTo(next: Locale) {
     try { localStorage.setItem(LOCALE_KEY, next) } catch {}
     void navigate({ to: '.', params: (old) => ({ ...old, locale: localeParam(next) }), search: true, hash: true, resetScroll: false })
   }
   return (
-    <GlassDropdownMenu tempo="quick">
-      <GlassButtonGroup size="sm" tempo="quick" aria-label={`${t.label} · ${UI[locale].theme.label}`}
+    <GlassDropdownMenu tempo="quick" onPayloadChange={panel => showType(panel === 'type')}>
+      <GlassButtonGroup size="sm" tempo="quick" aria-label={`${t.label} · ${UI[locale].typography.label} · ${UI[locale].theme.label}`}
         className="bg-surface text-foreground">
-        <GlassDropdownMenuTrigger asChild>
-          <GlassButtonGroupItem aria-label={t.label} title={t.label} className="w-8 px-0! [&_svg]:size-4!">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65">
-              <circle cx="12" cy="12" r="9.6" /><ellipse cx="12" cy="12" rx="4.4" ry="9.6" /><path d="M2.4 12h19.2" />
-            </svg>
-          </GlassButtonGroupItem>
-        </GlassDropdownMenuTrigger>
+        <PreferenceTriggers locale={locale} />
         <GlassButtonGroupSeparator className="max-[336px]:hidden" />
         <ThemeToggle locale={locale} compact />
       </GlassButtonGroup>
-      <GlassDropdownMenuContent align="end" className="min-w-40!">
-        {LOCALES.map(l => (
-          <GlassDropdownMenuItem key={l} onSelect={() => switchTo(l)} className="justify-between text-body-sm">
-            <span lang={l}>{t[l]}</span>
-            {l === locale && <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m3 10 5 5 9-10" /></svg>}
-          </GlassDropdownMenuItem>
-        ))}
-      </GlassDropdownMenuContent>
+      <PreferenceContent locale={locale} typography={typography} onLanguage={switchTo} />
     </GlassDropdownMenu>
   )
 }
@@ -274,7 +263,7 @@ function MobileMenu({ locale, section }: { locale: Locale; section: Section }) {
 
   // The sheet exists below the dock's breakpoint only; widening the window closes it.
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 64rem)')
+    const mq = window.matchMedia('(min-width: 74rem)')
     const close = () => mq.matches && setOpen(false)
     mq.addEventListener('change', close)
     return () => mq.removeEventListener('change', close)
@@ -292,7 +281,7 @@ function MobileMenu({ locale, section }: { locale: Locale; section: Section }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <GlassButton material="tinted" size="sm" tempo="quick" aria-label={t.nav.menu} className="w-8 p-0! bg-surface text-foreground min-[64rem]:hidden!">
+        <GlassButton material="tinted" size="sm" tempo="quick" aria-label={t.nav.menu} className="w-8 p-0! bg-surface text-foreground min-[74rem]:hidden!">
           <HugeiconsIcon icon={MenuIcon} />
         </GlassButton>
       </SheetTrigger>
@@ -305,7 +294,7 @@ function MobileMenu({ locale, section }: { locale: Locale; section: Section }) {
           e.preventDefault()
           closeRef.current?.focus()
         }}
-        className="bottom-0 border-b-0 min-[64rem]:hidden"
+        className="bottom-0 border-b-0 min-[74rem]:hidden"
       >
         <SheetTitle className="sr-only">{t.nav.menu}</SheetTitle>
         <div className="border-b border-rail">
@@ -356,6 +345,7 @@ function MobileMenu({ locale, section }: { locale: Locale; section: Section }) {
                 </Link>,
               )}
             </div>
+            <TypographyPanel locale={locale} />
             <div className="flex flex-col">
               <p className={group}>{t.nav.docs}</p>
               {PAGES.filter((x) => x.group === 'start' && x.slug !== 'ai').map((x) =>
@@ -440,7 +430,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         </Link>
         {/* w-max: centred from the middle, the dock would otherwise only get half the bar and
             wrap its labels at tablet widths. */}
-        <div className="absolute left-1/2 hidden w-max -translate-x-1/2 min-[64rem]:block">
+        <div className="absolute left-1/2 hidden w-max -translate-x-1/2 min-[74rem]:block">
           <Dock locale={locale} section={section} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1 max-[375px]:gap-0 sm:gap-2">

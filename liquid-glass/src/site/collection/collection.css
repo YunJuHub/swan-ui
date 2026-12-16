@@ -18,6 +18,8 @@
 .sw-pages .swan-choice, .sw-jump { font-variant-numeric: tabular-nums }
 .sw-jump { display: flex }
 .sw-jump [data-glass-host]:focus-within { outline: 2px solid var(--ring); outline-offset: 2px }
+.sw-pages .swan-choice { position: relative; justify-content: center; height: 32px; padding: 0 24px }
+.sw-pages .swan-choice .swan-chevron { position: absolute; inset-inline-end: 8px; top: 50%; translate: 0 -50%; }
 .sw-archive img { display: block; width: 100%; height: 100%; object-fit: contain }
 .sw-card:has(.sw-archive) .sw-caption > div:first-child { min-width: 0 }
 .sw-card:has(.sw-archive) .sw-caption :is(h3, div:first-child > span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
