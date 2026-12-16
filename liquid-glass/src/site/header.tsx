@@ -26,7 +26,7 @@ import { communityName } from './space/model'
 import { UI, inspirationLabel, sitesLabel } from './ui'
 
 import { AccountButton } from './account'
-import { PreferenceContent, PreferenceTriggers, TypographyPanel } from './typography-menu'
+import { PreferenceContent, PreferenceTriggers, TypographyPanel, useCompactTheme } from './typography-menu'
 import {
   GlassDropdownMenu,
 } from '@/components/liquid-glass/glass-dropdown-menu'
@@ -47,6 +47,7 @@ function sectionFor(path: string): Section {
 function LanguageMenu({ locale }: { locale: Locale }) {
   const navigate = useNavigate()
   const t = UI[locale].lang
+  const narrow = useCompactTheme()
   const [typography, showType] = useState(false)
   function switchTo(next: Locale) {
     try { localStorage.setItem(LOCALE_KEY, next) } catch {}
@@ -57,8 +58,8 @@ function LanguageMenu({ locale }: { locale: Locale }) {
       <GlassButtonGroup size="sm" tempo="quick" aria-label={`${t.label} · ${UI[locale].typography.label} · ${UI[locale].theme.label}`}
         className="bg-surface text-foreground">
         <PreferenceTriggers locale={locale} />
-        <GlassButtonGroupSeparator className="max-[336px]:hidden" />
-        <ThemeToggle locale={locale} compact />
+        {!narrow && <GlassButtonGroupSeparator className="max-[336px]:hidden" />}
+        {!narrow && <ThemeToggle locale={locale} compact />}
       </GlassButtonGroup>
       <PreferenceContent locale={locale} typography={typography} onLanguage={switchTo} />
     </GlassDropdownMenu>

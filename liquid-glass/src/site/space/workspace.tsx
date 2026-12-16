@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { clearOtherDrafts } from './lab-draft'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Moon02Icon, Sun01Icon, Logout01Icon } from '@hugeicons/core-free-icons'
@@ -7,7 +7,7 @@ import { GlassDropdownMenu, GlassDropdownMenuTrigger, GlassDropdownMenuContent, 
 import { brand, localizedPath, localeFromParam, LOCALES, LOCALE_KEY, type Locale } from '../i18n'
 import { turnTheme, useTheme, warmTheme } from '../theme'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { GlobeIcon, PreferenceContent, PreferenceTriggers, TypographyPanel } from '../typography-menu'
+import { GlobeIcon, PreferenceContent, PreferenceTriggers, TypographyPanel, useCompactWorkspace } from '../typography-menu'
 import { UI } from '../ui'
 import { SignIn } from '../sign-in'
 import { useWalkthrough } from '../walkthrough'
@@ -58,6 +58,9 @@ export function Workspace() {
   const [editorVisit,visit]=useState(0)
   const [route,go]=useState<ReturnType<typeof getRoute>>({tab:'saved',make:false,boards:false,edit:undefined,remix:undefined,area:undefined,workId:undefined,privacyCase:false,boardToken:undefined})
   const [theme]=useTheme()
+  const userMenuId=useId()
+  const narrow=useCompactWorkspace()
+  const compact=!!desk&&narrow
   const [preferences,setPreferences]=useState(false)
   const [topMenu,setTopMenu]=useState<'user'|'language'|'type'>('user')
   const {generation}=usePublication()
@@ -226,13 +229,13 @@ export function Workspace() {
                 {desk.access.unread>0&&<span className="ws-bell-count" aria-hidden="true">{desk.access.unread>99?'99+':desk.access.unread}</span>}
               </a>
             </GlassButtonGroupItem>}
-            <PreferenceTriggers locale={locale} workspace />
-            <GlassButtonGroupItem className="ws-theme ws-glass-icon ws-compact-hide" aria-label={t.dark} aria-pressed={dark} data-swan-hint={t.dark}
+            {!compact&&<PreferenceTriggers locale={locale} workspace />}
+            {!compact&&<GlassButtonGroupItem className="ws-theme ws-glass-icon ws-compact-hide" aria-label={t.dark} aria-pressed={dark} data-swan-hint={t.dark}
               onPointerEnter={warmTheme} onFocus={warmTheme} onClick={e=>turnTheme(dark?'light':'dark',e.currentTarget)}>
               <HugeiconsIcon icon={dark?Sun01Icon:Moon02Icon} size={17}/>
-            </GlassButtonGroupItem>
+            </GlassButtonGroupItem>}
             {desk&&<GlassButtonGroupSeparator/>}
-            {desk&&<GlassDropdownMenuTrigger asChild payload="user">
+            {desk&&<GlassDropdownMenuTrigger asChild id={userMenuId} payload="user">
               <GlassButtonGroupItem aria-label={desk.user.name} className="ws-user"><Avatar name={desk.user.name} photo={desk.access.avatar}/><Icon name="down" size={13}/></GlassButtonGroupItem>
             </GlassDropdownMenuTrigger>}
           </GlassButtonGroup>
@@ -248,8 +251,8 @@ export function Workspace() {
             {(desk.user.role==='owner'||desk.user.role==='editor'||demo)&&<GlassDropdownMenuItem onSelect={()=>location.assign(demo?'/admin#manage':'/admin')}><Icon name="stats" size={16}/>{t.admin}</GlassDropdownMenuItem>}
             {demo&&desk.user.role==='owner'&&<GlassDropdownMenuItem onSelect={()=>void session('demo')}><Icon name="play" size={16}/>{t.demo}</GlassDropdownMenuItem>}
             <GlassDropdownMenuSeparator/>
-            <GlassDropdownMenuItem className="ws-compact-theme" onSelect={()=>setPreferences(true)}><GlobeIcon />{preferenceTitle}</GlassDropdownMenuItem>
-            <GlassDropdownMenuItem className="ws-compact-theme" onSelect={()=>turnTheme(dark?'light':'dark',document.querySelector('.ws-user')!)}><HugeiconsIcon icon={dark?Sun01Icon:Moon02Icon} size={16}/>{t.dark}</GlassDropdownMenuItem>
+            {compact&&<GlassDropdownMenuItem className="ws-compact-theme" onSelect={()=>setPreferences(true)}><GlobeIcon />{preferenceTitle}</GlassDropdownMenuItem>}
+            {compact&&<GlassDropdownMenuItem className="ws-compact-theme" onSelect={()=>turnTheme(dark?'light':'dark',document.querySelector('.ws-user')!)}><HugeiconsIcon icon={dark?Sun01Icon:Moon02Icon} size={16}/>{t.dark}</GlassDropdownMenuItem>}
             <GlassDropdownMenuItem onSelect={()=>void session('logout')}><HugeiconsIcon icon={Logout01Icon} size={16}/>{t.logout}</GlassDropdownMenuItem>
           </GlassDropdownMenuContent>:<PreferenceContent locale={locale} typography={topMenu==='type'} onLanguage={switchLocale} />}
         </GlassDropdownMenu>

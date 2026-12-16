@@ -1,3 +1,4 @@
+import { useId, useSyncExternalStore } from 'react'
 import {
   GlassDropdownMenuContent,
   GlassDropdownMenuItem,
@@ -45,25 +46,42 @@ export function CheckIcon() {
   )
 }
 
+// A visually hidden toolbar item would still be a keyboard stop in the SDK.
+function breakpoint(width: number) {
+  const media = typeof window === 'undefined' ? null : window.matchMedia(`(max-width:${width}px)`)
+  const subscribe = (update: () => void) => {
+    media?.addEventListener('change', update)
+    return () => media?.removeEventListener('change', update)
+  }
+  const matches = () => media?.matches ?? false
+  return () => useSyncExternalStore(subscribe, matches, () => false)
+}
+
+export const useCompactWorkspace = breakpoint(590)
+export const useCompactTheme = breakpoint(336)
+const useCompactText = breakpoint(440)
+
 // Both triggers share the surrounding group's single popup anchor.
 export function PreferenceTriggers({ locale, workspace = false }: { locale: Locale; workspace?: boolean }) {
   const { lang, typography } = UI[locale]
+  const id = useId()
+  const compact = useCompactText()
   const button = workspace ? 'ws-glass-icon ws-compact-hide' : 'w-8 px-0! [&_svg]:size-4!'
   return (
     <>
-      <GlassDropdownMenuTrigger asChild payload="language">
+      <GlassDropdownMenuTrigger asChild id={`${id}-lang`} payload="language">
         <GlassButtonGroupItem aria-label={lang.label} title={workspace ? undefined : lang.label}
           data-swan-hint={workspace ? lang.label : undefined} className={button}>
           <GlobeIcon />
         </GlassButtonGroupItem>
       </GlassDropdownMenuTrigger>
-      <GlassDropdownMenuTrigger asChild payload="type">
+      {(workspace || !compact) && <GlassDropdownMenuTrigger asChild id={`${id}-type`} payload="type">
         <GlassButtonGroupItem aria-label={typography.label} title={workspace ? undefined : typography.label}
           data-swan-hint={workspace ? typography.label : undefined}
           className={workspace ? button : button + ' max-[440px]:hidden!'}>
           <TypographyIcon />
         </GlassButtonGroupItem>
-      </GlassDropdownMenuTrigger>
+      </GlassDropdownMenuTrigger>}
     </>
   )
 }
@@ -86,23 +104,23 @@ export function PreferenceContent({ locale, typography, onLanguage }: {
     </GlassDropdownMenuContent>
   )
   return (
-      <GlassDropdownMenuContent align="end" className="min-w-44! preference-menu">
-        <div className="px-3.5 pt-1.5 pb-1 text-caption font-medium text-current/55 select-none">{t.font}</div>
-        {FONT_FAMILIES.map((item) => (
-          <GlassDropdownMenuItem key={item} aria-current={item === font} onSelect={() => setFont(item)} className="justify-between text-body-sm">
-            <span style={FONT_PREVIEW[item] ? { fontFamily: FONT_PREVIEW[item] } : undefined}>{t.fonts[item]}</span>
-            {item === font && <CheckIcon />}
-          </GlassDropdownMenuItem>
-        ))}
-        <GlassDropdownMenuSeparator />
-        <div className="px-3.5 pt-1.5 pb-1 text-caption font-medium text-current/55 select-none">{t.size}</div>
-        {FONT_SIZES.map((item) => (
-          <GlassDropdownMenuItem key={item} aria-current={item === size} onSelect={() => setSize(item)} className="justify-between text-body-sm">
-            <span>{t.sizes[item]}</span>
-            {item === size && <CheckIcon />}
-          </GlassDropdownMenuItem>
-        ))}
-      </GlassDropdownMenuContent>
+    <GlassDropdownMenuContent align="end" className="min-w-44! preference-menu">
+      <div className="px-3.5 pt-1.5 pb-1 text-caption font-medium text-current/55 select-none">{t.font}</div>
+      {FONT_FAMILIES.map((item) => (
+        <GlassDropdownMenuItem key={item} aria-current={item === font} onSelect={() => setFont(item)} className="justify-between text-body-sm">
+          <span style={FONT_PREVIEW[item] ? { fontFamily: FONT_PREVIEW[item] } : undefined}>{t.fonts[item]}</span>
+          {item === font && <CheckIcon />}
+        </GlassDropdownMenuItem>
+      ))}
+      <GlassDropdownMenuSeparator />
+      <div className="px-3.5 pt-1.5 pb-1 text-caption font-medium text-current/55 select-none">{t.size}</div>
+      {FONT_SIZES.map((item) => (
+        <GlassDropdownMenuItem key={item} aria-current={item === size} onSelect={() => setSize(item)} className="justify-between text-body-sm">
+          <span>{t.sizes[item]}</span>
+          {item === size && <CheckIcon />}
+        </GlassDropdownMenuItem>
+      ))}
+    </GlassDropdownMenuContent>
   )
 }
 
