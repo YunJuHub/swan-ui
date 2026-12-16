@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { MenuIcon, MoonStarIcon, Sun01Icon, XIcon } from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass'
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -26,7 +26,6 @@ import { communityName } from './space/model'
 import { UI, inspirationLabel, sitesLabel } from './ui'
 
 import { AccountButton } from './account'
-import { GlassButton } from '@/components/liquid-glass'
 import {
   GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger,
 } from '@/components/liquid-glass/glass-dropdown-menu'
@@ -53,11 +52,18 @@ function LanguageMenu({ locale }: { locale: Locale }) {
   }
   return (
     <GlassDropdownMenu tempo="quick">
-      <GlassDropdownMenuTrigger aria-label={t.label} title={t.label} className="size-8! p-0!">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65">
-          <circle cx="12" cy="12" r="9.6" /><ellipse cx="12" cy="12" rx="4.4" ry="9.6" /><path d="M2.4 12h19.2" />
-        </svg>
-      </GlassDropdownMenuTrigger>
+      <GlassButtonGroup size="sm" tempo="quick" aria-label={`${t.label} · ${UI[locale].theme.label}`}
+        className="bg-surface text-foreground">
+        <GlassDropdownMenuTrigger asChild>
+          <GlassButtonGroupItem aria-label={t.label} title={t.label} className="w-8 px-0! [&_svg]:size-4!">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65">
+              <circle cx="12" cy="12" r="9.6" /><ellipse cx="12" cy="12" rx="4.4" ry="9.6" /><path d="M2.4 12h19.2" />
+            </svg>
+          </GlassButtonGroupItem>
+        </GlassDropdownMenuTrigger>
+        <GlassButtonGroupSeparator className="max-[336px]:hidden" />
+        <ThemeToggle locale={locale} compact />
+      </GlassButtonGroup>
       <GlassDropdownMenuContent align="end" className="min-w-40!">
         {LOCALES.map(l => (
           <GlassDropdownMenuItem key={l} onSelect={() => switchTo(l)} className="justify-between text-body-sm">
@@ -70,10 +76,10 @@ function LanguageMenu({ locale }: { locale: Locale }) {
   )
 }
 
-function ThemeToggle({ locale }: { locale: Locale }) {
+function ThemeToggle({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   const [theme] = useTheme()
   return (
-    <GlassButton size="sm" className="size-8 p-0!"
+    <GlassButtonGroupItem className={cn('w-8 px-0! [&_svg]:size-4!',compact && 'max-[336px]:hidden!')}
       onPointerEnter={warmTheme}
       onFocus={warmTheme}
       onClick={(event) => turnTheme(theme === 'dark' ? 'light' : 'dark', event.currentTarget)}
@@ -81,7 +87,7 @@ function ThemeToggle({ locale }: { locale: Locale }) {
     >
       <HugeiconsIcon icon={Sun01Icon} className="dark:hidden" />
       <HugeiconsIcon icon={MoonStarIcon} className="hidden dark:block" />
-    </GlassButton>
+    </GlassButtonGroupItem>
   )
 }
 
@@ -149,7 +155,9 @@ function Dock({ locale, section }: { locale: Locale; section: Section }) {
   // Items are positioned against the list, so offsetLeft is where the highlight slides to. It
   // jumps there instead when it was hidden.
   const moveTo = useCallback((el: HTMLElement | null | undefined) => {
-    if (el) setHl({ x: el.offsetLeft, w: el.offsetWidth, instant: !shownRef.current })
+    if (!el) return
+    const x = el.offsetLeft, w = el.offsetWidth, instant = !shownRef.current
+    setHl(previous => previous?.x === x && previous.w === w && previous.instant === instant ? previous : { x, w, instant })
   }, [])
 
   const follow = {
@@ -284,9 +292,9 @@ function MobileMenu({ locale, section }: { locale: Locale; section: Section }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t.nav.menu} className="min-[64rem]:hidden">
+        <GlassButton material="tinted" size="sm" tempo="quick" aria-label={t.nav.menu} className="w-8 p-0! bg-surface text-foreground min-[64rem]:hidden!">
           <HugeiconsIcon icon={MenuIcon} />
-        </Button>
+        </GlassButton>
       </SheetTrigger>
       <SheetContent
         side="top"
@@ -308,14 +316,15 @@ function MobileMenu({ locale, section }: { locale: Locale; section: Section }) {
                 <Wordmark locale={locale} />
               </Link>,
             )}
-            <div className="ml-auto flex items-center gap-2">
+            <GlassButtonGroup className="ml-auto bg-surface text-foreground" size="sm" tempo="quick" aria-label={t.nav.menu}>
               <ThemeToggle locale={locale} />
+              <GlassButtonGroupSeparator />
               <SheetClose asChild>
-                <Button ref={closeRef} variant="ghost" size="icon" aria-label={t.nav.close}>
-                  <HugeiconsIcon icon={XIcon} />
-                </Button>
+                <GlassButtonGroupItem asChild className="w-8 px-0!">
+                  <button ref={closeRef} type="button" aria-label={t.nav.close}><HugeiconsIcon icon={XIcon} /></button>
+                </GlassButtonGroupItem>
               </SheetClose>
-            </div>
+            </GlassButtonGroup>
           </div>
         </div>
         <div className={`${column} min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-6 pb-10`}>
@@ -398,11 +407,19 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   // Transparent over the landing hero; a material once the page scrolls under it.
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8)
+    if (!home) return
+    let last: boolean | undefined
+    const on = () => {
+      const next = window.scrollY > 8
+      if (last !== next) {
+        last = next
+        setScrolled(next)
+      }
+    }
     on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
-  }, [])
+  }, [home])
   const solid = scrolled || !home
 
   return (
@@ -428,9 +445,6 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1 max-[375px]:gap-0 sm:gap-2">
           <LanguageMenu locale={locale} />
-          <div className="flex max-[336px]:hidden">
-            <ThemeToggle locale={locale} />
-          </div>
           <AccountButton locale={locale} />
           <MobileMenu locale={locale} section={section} />
         </div>
