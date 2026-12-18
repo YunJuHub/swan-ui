@@ -304,10 +304,24 @@ function normalizeItem(raw) {
   }
 }
 
+function splitDependencySpec(spec) {
+  if (typeof spec !== 'string') return null
+  const text = spec.trim()
+  // The first @ of a scoped package belongs to its name.
+  const separator = text.indexOf('@', 1)
+  const name = separator < 0 ? text : text.slice(0, separator)
+  if (name.length > 140) return null
+  if (separator < 0) return [name, undefined]
+  const version = text.slice(separator + 1).trim()
+  // Match the delivery planner's range characters, within the prompt's 80-character limit.
+  if (!/^[0-9a-z*^~<>=|.+ -]{1,80}$/i.test(version) || version.includes('..')) return null
+  return [name, version]
+}
+
 function cleanDependencies(value) {
   const output = {}
   const source = Array.isArray(value)
-    ? value.map(dep => [String(dep), undefined])
+    ? value.slice(0, 80).map(splitDependencySpec).filter(Boolean)
     : value && typeof value === 'object'
       ? Object.entries(value).slice(0, 80)
       : []

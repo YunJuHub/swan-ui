@@ -143,6 +143,7 @@ function startApiFixture() {
         author: isGlass ? 'Bilal Abdullah Gürşen' : 'Demo Author',
         originalAuthor: isGlass ? undefined : 'Original Author',
         project: isGlass ? 'Liquid Glass UI' : undefined,
+        dependencies: isGlass ? ['@ui-sdk/core@0.1.0-beta.13', '@ui-sdk/react@0.1.0-beta.13'] : undefined,
         license: 'MIT',
         changes: isGlass ? undefined : 'Adjusted motion curve.',
         reference: isGlass ? 'https://example.invalid/source?token=secret#frag' : undefined,
