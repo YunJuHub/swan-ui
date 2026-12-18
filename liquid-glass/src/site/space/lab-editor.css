@@ -6,7 +6,12 @@
 .wl-pad .wl-tools{flex:none;flex-wrap:nowrap}
 .wl-pad .wl-tools button{padding-inline:6px}
 .wl-single{padding-inline:10px;font-size:13px;font-weight:550}
-.wl-filebar .wl-samples button{color:var(--sn-blue)}
+.wl-filebar .wl-samples button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:0 8px;background:transparent;border:0;box-shadow:none;color:var(--sn-blue);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;border-radius:6px}
+.wl-samples button:not(:disabled):hover span{text-decoration:underline;text-underline-offset:3px}
+.wl-samples button:focus-visible{outline:2px solid var(--sn-blue);outline-offset:-2px}
+.wl-samples button:disabled{opacity:.5}
+.wl-samples button+button{margin-inline-start:3px}
+@media(pointer:coarse){.wl-filebar .wl-samples button{min-height:44px}}
 .wl-samples button span[aria-hidden]{display:none}
 .wl-drag{position:absolute;inset:8px;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:none;text-align:center;border-radius:12px;border:1px dashed var(--sn-blue);background:color-mix(in srgb,var(--surface) 96%,transparent);color:var(--sn-blue);padding:18px;font-size:13px}
 .wl-editor>small:not([hidden]){display:block;padding:12px 18px;border-top:1px solid var(--border)}

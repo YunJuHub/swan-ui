@@ -153,10 +153,14 @@ export function openStudio(db,ops,check,hooks={}) {
   }
   const scopes=new Map()
   const previewScope=identifier()
+  function checkCodeAllowed(){
+    check(!hooks.staticOnly,'本站仅支持静态 HTML 和链接投稿，暂未开放代码项目。',403)
+  }
   async function compile(actor,data,{signal,validateOnly=false,recheck}={}){
     signed(actor)
     signal?.throwIfAborted()
     if(data.format!=='code')return {preview:previewDocument(data.code,check)}
+    checkCodeAllowed()
     const project=studioProject(data.code,check)
     const now=Date.now()
     if(scopes.size>500)for(const [key,bucket] of scopes)if(bucket.until<=now)scopes.delete(key)
@@ -180,6 +184,7 @@ export function openStudio(db,ops,check,hooks={}) {
     // The caller has already applied publication and purchase checks. Public
     // requests cannot supply source text or reference a private draft.
     check(work?.format==='code'&&work.code&&(!work.price||work.unlocked),'作品不可预览。',404)
+    checkCodeAllowed()
     const project=studioProject(work.code,check)
     const {renderProject}=await import('./studio-runtime.mjs')
     const result=await renderProject(project,null,check,{
@@ -254,7 +259,11 @@ export function openStudio(db,ops,check,hooks={}) {
           check(db.prepare("SELECT count(*) n FROM ops.audit WHERE actorId=? AND action='提交审核' AND time>?").get(by.id,now-86400000).n<18,'今日投稿已达上限。',429)
         }
         const picture=cover===undefined ? !!row?.picture : !!cover
+        // External finds are always stored as links, with any supplied source discarded.
+        if(input.work?.format==='code'&&input.work.origin!=='find')checkCodeAllowed()
         const {code,...body}=workFields(input.work,submit,picture,check)
+        // workFields validates submitted HTML. Apply the same rules to nonempty drafts.
+        if(hooks.staticOnly&&!submit&&body.format==='html'&&code.trim())previewDocument(code,check)
         if(row&&JSON.parse(row.summary).price&&!input.work.price){
           check(input.confirmFree===true,'此操作将改为免费内容。请先明确确认公开源码。')
         }
@@ -344,6 +353,8 @@ export function openStudio(db,ops,check,hooks={}) {
       if (approve) {
         check(!ops.disabled(row.owner),'作者已被停用。',409)
         const body=JSON.parse(row.summary)
+        if(body.format==='code')checkCodeAllowed()
+        if(hooks.staticOnly&&body.format==='html')previewDocument(row.code,check)
         hooks.approving?.(row.owner,body)
         const submitted=body.originalEdition
         checkParent(body,id)

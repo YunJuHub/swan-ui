@@ -51,6 +51,9 @@ export function writeProject({entry,files}:Project) {
   return JSON.stringify({swanStudio:1,entry,files:files.map(({path,content})=>({path,content}))})
 }
 export const isProjectCode=(source:string)=>/^\s*\{\s*"swanStudio"\s*:/.test(source)
+export function isStaticSource({format,code}:{format:string;code?:string}){
+  return (format==='html'||format==='link')&&!isProjectCode(code??'')
+}
 export function readProject(source?:string|null):Project|null {
   if(!source||typeof source!=='string'||source.length>projectLimit||!isProjectCode(source))return null
   try{

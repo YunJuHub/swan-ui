@@ -21,6 +21,7 @@ paths = {root / item for item in (
     "LICENSE", "components/LICENSE", "THIRD_PARTY_NOTICES.md",
     *test_support,
     "Dockerfile", ".dockerignore", "compose.yaml", "deploy/Caddyfile",
+    "deploy/compose.panel.yaml", "deploy/panel-location.conf", "deploy/宝塔免费版.md",
     "deploy/.env.example", "deploy/README.md", "deploy/pack.py",
     "deploy/上游更新.md", "deploy/运营手册.md", ".github/workflows/liquid-glass-upstream.yml",
     ".github/workflows/swan-production.yml",

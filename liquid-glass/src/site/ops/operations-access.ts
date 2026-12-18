@@ -61,8 +61,14 @@ export function resolveTodayPlan(
   total: number,
   late: number,
   access: OpsAccess,
+  demo = false,
 ) {
-  const items: QueueAccessRow[] = queue.map(row => ({
+  const visible = demo === true ? queue : queue.filter(row => row.key !== 'refunds' && row.key !== 'payouts')
+  if (visible.length !== queue.length) {
+    total = visible.reduce((sum, row) => sum + row.n, 0)
+    late = visible.reduce((sum, row) => sum + row.late, 0)
+  }
+  const items: QueueAccessRow[] = visible.map(row => ({
     ...row,
     canOpen: canOpenQueue(access, row.key),
     canHandle: canHandleQueue(access, row.key),

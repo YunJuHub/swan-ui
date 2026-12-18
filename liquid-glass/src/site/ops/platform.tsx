@@ -6,6 +6,7 @@ import { Curate } from './curation'
 import { Claims,Badges } from './trust'
 import { Delivery,Business } from './commercial'
 import { Today, Readiness } from './operations-center'
+import { hasOpsPermission } from './operations-access'
 import { StaffFeedback } from '../space/feedback'
 import { Features } from './features'
 import { Recommendations } from './recommend'
@@ -31,28 +32,29 @@ const sections=[
 function selected(){
   return location.hash.split('/')[1]||'curate'
 }
-export function Platform(props:Management){
+export function Platform({demo,...props}:Management & {demo:boolean}){
   const [part,change]=useState(selected)
   useEffect(()=>{
     const update=()=>change(selected())
     window.addEventListener('hashchange',update)
     return ()=>window.removeEventListener('hashchange',update)
   },[])
-  const permitted=(permission:string)=>props.owner||(
-    props.permissions
-      ?props.permissions.includes('*')||props.permissions.includes(permission)
-      :permission!=='owner'
-  )
-  const groups=sections.map(({label,items})=>({label,items:items.filter(entry=>permitted(entry[3]))}))
+  const groups=sections.map(({label,items})=>({
+    label,items:items.filter(([key,,,permission])=>
+      (key!=='business'||demo===true)&&hasOpsPermission(props,permission)),
+  }))
   const menu=groups.flatMap(group=>group.items)
   const current=menu.find(([key])=>part===key)??menu[0]
   const tab=current?.[0]??'today'
   useEffect(()=>{
     if (!current || part===tab || location.hash.split('/')[1]!==part) return
+    // Walkthrough detection is asynchronous. Preserve its deep link until confirmed.
+    if (part==='business'&&!demo) return
     history.replaceState(history.state,'','#manage/'+tab)
     change(tab)
     props.notify('当前身份无法访问原栏目，已返回'+current[1]+'。')
-  },[part,tab,current,props.notify])
+  },[part,tab,current,demo,props.notify])
+  if(!current)return <p role="status">当前账号没有可访问的平台运营栏目。</p>
   return <section className="pm-base">
     <div className="pm-sidebar">
       <div className="pm-title">

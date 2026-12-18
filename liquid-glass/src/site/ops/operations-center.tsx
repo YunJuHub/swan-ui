@@ -28,10 +28,10 @@ const age=(now:number,time:number)=>{
 }
 export function DailyStrip({owner,permissions,refresh}:Pick<Management,'owner'|'permissions'|'refresh'>){
   const {data,failed}=useData<TodayData>('/api/admin/today',refresh)
-  const plan=data?resolveTodayPlan(data.queue,data.total,data.late,{owner,permissions}):null
+  const plan=data?resolveTodayPlan(data.queue,data.total,data.late,{owner,permissions},data.demo):null
   return <div className="oc-strip">
     <a href="#manage/today"><Icon name="day" size={18}/><b>今日待办</b>
-      <strong>{data?.total??'—'}</strong>
+      <strong>{plan?.total??'—'}</strong>
       {plan&&plan.actionableTotal<plan.total&&<span>{plan.actionableTotal>0?'可处理 '+plan.actionableTotal+' 项':'当前无可处理项'}</span>}
       {plan&&plan.actionableLate>0?<small>{plan.actionableLate} 项超时</small>:plan&&plan.late>0?<small>全站 {plan.late} 项超时</small>:failed?<span>重新查看</span>:null}
       <Icon name="forward" size={13}/>
@@ -47,9 +47,9 @@ export function Today(props:Management){
   const {data,wait,retry}=useDesk<TodayData>(props,'today')
   const [filter,choose]=useState('all')
   if(!data)return wait
-  const {metrics:m,queue,total,late,now}=data
-  const plan=resolveTodayPlan(queue,total,late,props)
-  const {top,actionableTotal,actionableLate,primaryAction,readOnly,canOpenContent,canOpenSupport,canOpenReview}=plan
+  const {metrics:m,now}=data
+  const plan=resolveTodayPlan(data.queue,data.total,data.late,props,data.demo)
+  const {total,late,top,actionableTotal,actionableLate,primaryAction,readOnly,canOpenContent,canOpenSupport,canOpenReview}=plan
   const rows=plan.items.filter(r=>filter==='all'||(filter==='late'?r.late:r.n))
   const stats=[
     ['新增账号',m.accounts,props.owner?'#users':''],
@@ -236,7 +236,7 @@ export function Readiness(props:Management){
           <span className="oc-mark"><Icon name={row.status==='pass'?'check':row.status==='blocked'?'close':'recent'} size={15}/></span>
           <b>{row.title}</b>
           <span className="oc-state">{labels[row.status]}</span>
-          {row.href&&<a className="pm-link" href={row.href} aria-label={'查看'+row.title}>查看 <Icon name="forward" size={13}/></a>}
+          {row.href&&(data.demo||row.href!=='#manage/business')&&<a className="pm-link" href={row.href} aria-label={'查看'+row.title}>查看 <Icon name="forward" size={13}/></a>}
           <p>{row.info}</p>
         </div>)}
         {!auto.length&&<p className="oc-empty" role="status">当前筛选下没有待处理配置</p>}

@@ -20,6 +20,7 @@ import {
 import './lab-editor.css'
 
 type Props={
+  staticOnly?:boolean
   locale:Locale; code:string; html:boolean; sample:string
   issue?:SourceIssue; disabled:boolean; error?:string; savedCode?:string
   revision:number; savedRevision?:number; version?:number; restored?:number
@@ -118,7 +119,7 @@ const CodeOverlay=memo(function CodeOverlay({field,value,path,starts,line}:{
   </>
 })
 
-export function LabEditor({code,html,sample,locale,issue,disabled,error,work,update,savedCode,expand,revision,savedRevision,version,restored}:Props){
+export function LabEditor({code,html,staticOnly,sample,locale,issue,disabled,error,work,update,savedCode,expand,revision,savedRevision,version,restored}:Props){
   const t=useMemo(()=>words(locale),[locale]),l=labWords(locale),w=writing(locale)
   const {project:source,packed}=useMemo(()=>editorAdapter.open(code,html),[code,html])
   const project=packed?source:null
@@ -287,6 +288,7 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
   }
   async function importFiles(list:File[],relative?:string[]){
     if(disabled||reading||!list.length)return
+    if(staticOnly){tell(w.staticOnly);return}
     tell('')
     if(list.length>fileLimit){tell(l.count);return}
     if(list.reduce((n,file)=>n+file.size,0)>zipLimit){tell(l.tooBig);return}
@@ -318,18 +320,20 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
   }
   const onIssue=message&&<small className="uc-error" role="alert">{message}</small>
   return <div className="we-source wl-editor" data-over={over||undefined}
-    onDragOver={e=>{if(!disabled&&e.dataTransfer.types.includes('Files')){e.preventDefault();hover(true)}}}
+    onDragOver={e=>{if(!disabled&&e.dataTransfer.types.includes('Files')){e.preventDefault();if(!staticOnly)hover(true)}}}
     onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))hover(false)}}
     onDrop={e=>{e.preventDefault();hover(false);void importFiles(Array.from(e.dataTransfer.files))}}>
     <div className="wl-actions">
       <h2><svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
         <path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>
       </svg>{l.editor}</h2>
-      <Transfers locale={locale} upload={upload} directory={directory} folder={canPickFolder}
-        disabled={disabled} reading={reading} source={code.trim()?download:undefined}/>
-      <input hidden data-directory="" ref={directory} type="file" multiple onChange={e=>{pickFolder(e.target.files);e.target.value=''}}/>
-      <input hidden data-project="" multiple ref={upload} type="file" accept={sourceAccept}
-        onChange={e=>{void importFiles(Array.from(e.target.files||[]));e.target.value=''}}/>
+      {!staticOnly&&<>
+        <Transfers locale={locale} upload={upload} directory={directory} folder={canPickFolder}
+          disabled={disabled} reading={reading} source={code.trim()?download:undefined}/>
+        <input hidden data-directory="" ref={directory} type="file" multiple onChange={e=>{pickFolder(e.target.files);e.target.value=''}}/>
+        <input hidden data-project="" multiple ref={upload} type="file" accept={sourceAccept}
+          onChange={e=>{void importFiles(Array.from(e.target.files||[]));e.target.value=''}}/>
+      </>}
       {expand&&<ExpandButton label={l.fullscreen} onClick={expand}/>}
     </div>
     <div className="wl-pad">
@@ -339,17 +343,16 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
             changed={baseline&&baseline.files.find(s=>s.path===f.path)?.content!==f.content?l.changed:undefined}
             onSelect={selectFile}/>)}
         </div>:code.trim()?<span className="wl-single">{entry}</span>:
-          <GlassButtonGroup size="sm" tempo="quick" className="wl-samples bg-surface text-foreground" aria-label={w.sample} disabled={disabled}>
-            {html&&<GlassButtonGroupItem className="we-add" aria-label={guide[locale][0]} onClick={()=>update(sample)}>
-              <Icon name="play" size={14}/><span>{guide[locale][0]}</span><span aria-hidden>HTML</span>
-            </GlassButtonGroupItem>}
-            {html&&<GlassButtonGroupSeparator/>}
-            <GlassButtonGroupItem className="wl-sample" aria-label={l.react} onClick={()=>apply(orbit,orbit.entry,'run')}>
-              <Icon name="play" size={14}/><span>{l.react}</span><span aria-hidden>React</span>
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>}
-        <FileTools locale={locale} active={!!active} disabled={disabled} request={request}
-          canLaunch={!!active&&entry!==active.path&&validEntry(active.path)}/>
+          <div className="wl-samples" role="group" aria-label={w.sample}>
+            {html&&<button type="button" disabled={disabled} className="we-add" aria-label={guide[locale][0]} onClick={()=>update(sample)}>
+              <Icon name="play" size={12}/><span>{guide[locale][0]}</span><span aria-hidden>{locale==='zh'?'HTML 示例':'HTML'}</span>
+            </button>}
+            {!staticOnly&&<button type="button" disabled={disabled} className="wl-sample" aria-label={l.react} onClick={()=>apply(orbit,orbit.entry,'run')}>
+              <Icon name="play" size={12}/><span>{l.react}</span><span aria-hidden>React</span>
+            </button>}
+          </div>}
+        {!staticOnly&&<FileTools locale={locale} active={!!active} disabled={disabled} request={request}
+          canLaunch={!!active&&entry!==active.path&&validEntry(active.path)}/>}
       </div>
       <div className="wl-code">
         <CodeOverlay key={'overlay:'+active?.path} field={field} path={active?.path} value={value} starts={starts} line={line}/>
@@ -368,12 +371,12 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
         <button type="button" aria-keyshortcuts="Control+g Meta+g" title={l.jumpLine} onClick={()=>destination(String(line))}>{l.location} {line}</button>
         {project&&<span className="wl-entry"><Icon name="play" size={12}/>{l.entryLabel}<bdi>{entry}</bdi></span>}
         <span className="wl-count">{count.toLocaleString(locale)} / {limit.toLocaleString(locale)}</span>
-        <button type="button" ref={helpButton} className="wl-info" aria-expanded={help} aria-controls={help?'wl-help':undefined}
+        {!staticOnly&&<button type="button" ref={helpButton} className="wl-info" aria-expanded={help} aria-controls={help?'wl-help':undefined}
           aria-label={guide[locale][1]} data-swan-hint={guide[locale][1]} onClick={()=>showHelp(!help)}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
             <circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3h.01"/>
           </svg>
-        </button>
+        </button>}
       </div>
       <div className="wl-versions" data-edit-revision={revision} data-saved-revision={savedRevision}>
         <span>{l.current} <b>r{revision}</b></span>
@@ -384,9 +387,9 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
     {over&&<div className="wl-drag" aria-hidden><Icon name="upload" size={20}/>{l.drop}</div>}
     {!pending&&onIssue}
     {error&&<small className="uc-error" role="alert">{error}
-      <GlassButton size="sm" material="tinted" className="we-add bg-surface" disabled={disabled} onClick={()=>update(code,'run')}>{l.run} →</GlassButton>
+      {!staticOnly&&<GlassButton size="sm" material="tinted" className="we-add bg-surface" disabled={disabled} onClick={()=>update(code,'run')}>{l.run} →</GlassButton>}
     </small>}
-    {help&&<section id="wl-help" className="wl-help" tabIndex={0} aria-label={guide[locale][1]}>
+    {!staticOnly&&help&&<section id="wl-help" className="wl-help" tabIndex={0} aria-label={guide[locale][1]}>
       {html&&code.trim()?<p>{w.htmlHelp}</p>:<ol role="list">
         <li><strong>{l.pickFiles}</strong>{l.pickHelp}</li>
         <li><strong>{l.checkEntry}</strong>{l.entryHelp.replace('{react}',orbit.entry)}</li>
@@ -408,7 +411,7 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
       </label>
       <footer><GlassButton size="sm" type="button" disabled={!Number.isInteger(Number(jump))||Number(jump)<1||Number(jump)>lines} onClick={goToLine}>{l.jumpLine}</GlassButton></footer>
     </Dialog>}
-    {folder.length>0&&<Dialog title={l.folder} onClose={()=>inspect([])}>
+    {!staticOnly&&folder.length>0&&<Dialog title={l.folder} onClose={()=>inspect([])}>
       <p>{l.folderInfo}</p>
       <div className="wl-directory" role="group" aria-label={l.folder}>
         {folder.map(({path:filePath,file,checked},i)=><button key={i} type="button" aria-pressed={checked}
@@ -425,7 +428,7 @@ export function LabEditor({code,html,sample,locale,issue,disabled,error,work,upd
         </GlassButton>
       </footer>
     </Dialog>}
-    {pending&&<Dialog title={typeof pending==='object'?l.import:pending==='remove'?l.remove:pending==='rename'?l.rename:l.newFile} onClose={close}>
+    {!staticOnly&&pending&&<Dialog title={typeof pending==='object'?l.import:pending==='remove'?l.remove:pending==='rename'?l.rename:l.newFile} onClose={close}>
       {typeof pending==='object'?<>
         {pending.archive&&<><p>{l.zipReview}</p><p className="wl-paths">{l.entryLabel} · {pending.entry}</p></>}
         {!!code.trim()&&<p>{l.importConfirm}</p>}

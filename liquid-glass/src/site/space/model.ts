@@ -30,7 +30,7 @@ export type Resource = {
 export type CreatorEntry = {kind:'creator'; id:string; work:Work; slug:string; title:Record<Locale,string>}
 export type Member = {id:string;name:string;role?:'user'|'editor'|'owner'}
 export type Desk = {
-  access:{handle:string|null;avatar?:string;unread:number;verified:boolean;certified:boolean;membership:number;demo:boolean}
+  access:{handle:string|null;avatar?:string;unread:number;verified:boolean;certified:boolean;membership:number;demo:boolean;staticOnly?:boolean}
   user:Member; saved:string[]; recent:string[]; savedAt:Record<string,number>; recentAt:Record<string,number>
   paused:boolean; works:Edition[]; records:Resource[]; folders:{id:string;name:string;items:string[]}[]
 }

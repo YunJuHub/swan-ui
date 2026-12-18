@@ -6,13 +6,15 @@ import { api, type Fields } from './model'
 import { Dialog } from './preview'
 import { labWords } from './lab-words'
 import { words } from './words'
-import { editorAdapter, type Project } from './lab-project'
+import { editorAdapter, isStaticSource, type Project } from './lab-project'
+import { writing } from './writing'
 import { FileTab } from './lab-view'
 import { Icon } from './controls'
 
 type Snapshot={version:number;updated:number;format:Fields['format']}
 export type Revision=Snapshot&{code:string}
 type Props={
+  staticOnly?:boolean
   id:string;account:string;locale:Locale;code:string;format:Fields['format']
   restore:(item:Revision)=>void;close:()=>void
 }
@@ -51,11 +53,12 @@ function FileContents({label,text,start,end}:{label:string;text?:string;start:nu
   </div>
 }
 
-export function LabHistory({id,account,locale,code,format,restore,close}:Props){
+export function LabHistory({id,account,locale,code,format,restore,close,staticOnly}:Props){
   const t=words(locale),l=labWords(locale)
   const [items,list]=useState<Snapshot[]>()
   const [version,select]=useState<number>()
   const [item,load]=useState<Revision>()
+  const blocked=staticOnly&&item&&!isStaticSource(item)
   const [path,choose]=useState('')
   const [failed,fail]=useState<'list'|'revision'|null>(null)
   const [listAttempt,retryList]=useState(0)
@@ -125,6 +128,7 @@ export function LabHistory({id,account,locale,code,format,restore,close}:Props){
     <div className="wl-history">
       <p>{l.historyNote}</p>
       <p>{l.privateRestore}</p>
+      {blocked&&<p role="status">{writing(locale).staticBlocked}</p>}
       {!!items?.length&&<div className="wl-revisions">
         <span>{l.previous}</span>
         <SwanSelect value={version} aria-label={l.previous} leading={<Icon name="recent" size={16}/>} onValueChange={value=>select(Number(value))}>
@@ -147,7 +151,7 @@ export function LabHistory({id,account,locale,code,format,restore,close}:Props){
     </div>
     <footer>
       <GlassButton type="button" size="sm" onClick={close}>{t.cancel}</GlassButton>
-      {!failed&&item&&item.version===version&&<GlassButton type="button" size="sm" className="uc-primary" material="tinted"
+      {!failed&&!blocked&&item&&item.version===version&&<GlassButton type="button" size="sm" className="uc-primary" material="tinted"
         disabled={item.code===code&&item.format===format} onClick={()=>restore(item)}>{l.rollback}</GlassButton>}
     </footer>
   </Dialog>
