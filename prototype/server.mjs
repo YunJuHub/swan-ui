@@ -215,7 +215,8 @@ async function parseJSON(req,limit=16384) {
 }
 
 function openStore(path, opsFile, rawLibrary, rawMotion, secure, cookieName, demo, autoSources, walkthrough, deployment, libraryFile, motionFile, accessReader, demoBridge) {
-  if(!['static','full'].includes(process.env.SWAN_SUBMISSION_MODE??'full')){
+  const mode=process.env.SWAN_SUBMISSION_MODE??(secure||process.env.NODE_ENV==='production'?'static':'full')
+  if(!['static','full'].includes(mode)){
     throw new Error('SWAN_SUBMISSION_MODE 必须是 static 或 full')
   }
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
@@ -228,7 +229,7 @@ function openStore(path, opsFile, rawLibrary, rawMotion, secure, cookieName, dem
     '  account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE) STRICT;',
     'CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);'
   ].join(' '))
-  const staticOnly=process.env.SWAN_SUBMISSION_MODE==='static'
+  const staticOnly=mode==='static'
   const hooks={staticOnly,studioCompiler:demoBridge?.compiler,fixtureDirectory:demoBridge?.directory}
   const ops = openOperations({ db, file:opsFile, check, hooks })
   const traffic = openTraffic(db)

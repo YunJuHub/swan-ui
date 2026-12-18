@@ -17,7 +17,7 @@ services:
       SWAN_PUBLIC_ORIGIN: https://${SWAN_DOMAIN:?Set SWAN_DOMAIN in .env}
       SWAN_ASSET_MODE: local
       SWAN_COMPILE_MODE: ${SWAN_COMPILE_MODE:-local}
-      SWAN_SUBMISSION_MODE: ${SWAN_SUBMISSION_MODE:-full}
+      SWAN_SUBMISSION_MODE: ${SWAN_SUBMISSION_MODE:-static}
       TZ: ${SWAN_TZ:-Asia/Shanghai}
       SWAN_DB: ${SWAN_DB:-/app/prototype/.data/swan.db}
       SWAN_OPS: ${SWAN_OPS:-/app/prototype/.data/ops.db}

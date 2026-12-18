@@ -26,14 +26,14 @@ async function fixture(t,mode){
     if(server?.listening)await new Promise(resolve=>server.close(resolve))
   }
   t.after(async()=>{await stop();await rm(dir,{recursive:true,force:true,maxRetries:3})})
-  async function start(mode){
+  async function start(mode,environment='test'){
     await stop()
     const {SWAN_SUBMISSION_MODE,SWAN_GENERATION,NODE_ENV}=process.env
     try{
       if(mode)process.env.SWAN_SUBMISSION_MODE=mode
       else delete process.env.SWAN_SUBMISSION_MODE
       process.env.SWAN_GENERATION='mock'
-      process.env.NODE_ENV='test'
+      process.env.NODE_ENV=environment
       server=createSwanServer({database,opsFile,site:join(dir,'site'),dist:join(dir,'dist'),
         libraryFile:':memory:',motionFile:':memory:',publicOrigin:'',webSources:'',publicSources:''})
     }finally{
@@ -69,6 +69,15 @@ async function fixture(t,mode){
   await author('/api/register',{...auth,name:'测试作者',password:randomUUID()})
   return {owner,author,guest:client(),start}
 }
+
+test('生产环境未配置投稿模式时只允许静态内容，完整模式必须显式启用',async t=>{
+  const {author,start}=await fixture(t)
+  await start(undefined,'production')
+  assert.equal((await author('/api/desk')).access.staticOnly,true)
+  await author(studio,{action:'save',work:project},403)
+  await start('full','production')
+  assert.equal(Object.hasOwn((await author('/api/desk')).access,'staticOnly'),false)
+})
 
 test('静态模式允许安全 HTML 和链接投稿、审核和公开展示',async t=>{
   const {owner,author,guest}=await fixture(t,'static')
