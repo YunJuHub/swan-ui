@@ -14,6 +14,11 @@ from zipfile import BadZipFile, ZipFile
 
 
 DEFAULT_REQUIRED = [
+    "components/LICENSE",
+    "components/slide-navigator/component.json",
+    "components/slide-navigator/src/index.tsx",
+    "components/slide-navigator/src/style.css",
+    "liquid-glass/tests/slide-navigator.test.mjs",
     "Dockerfile",
     ".dockerignore",
     "compose.yaml",

@@ -7,9 +7,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parent.parent
 output = root / "swan-ui-deploy.zip"
-# Explicitly include the offline helpers used by the packaged backend tests.
+# Explicitly include the offline helpers used by the packaged tests.
 # Keep the rest of the development pilots outside the deployment tree.
 test_support = {
+    "components/slide-navigator/component.json",
+    "components/slide-navigator/src/index.tsx", "components/slide-navigator/src/style.css",
     "docs/pilot/53.md", "tools/pilot/roadmap/routes.mjs",
     "tools/pilot/access/run.mjs", "tools/pilot/access/scenarios.mjs",
     "tools/pilot/access/identity-cases.mjs",
