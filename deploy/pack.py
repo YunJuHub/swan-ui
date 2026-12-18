@@ -7,12 +7,19 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parent.parent
 output = root / "swan-ui-deploy.zip"
-paths = {root / item for item in (
-    "LICENSE", "components/LICENSE", "THIRD_PARTY_NOTICES.md",
-    # The access and entitlement tests use synthetic fixtures from these tools.
+# Explicitly include the offline helpers used by the packaged tests.
+# Keep the rest of the development pilots outside the deployment tree.
+test_support = {
+    "components/slide-navigator/component.json",
+    "components/slide-navigator/src/index.tsx", "components/slide-navigator/src/style.css",
     "docs/pilot/53.md", "tools/pilot/roadmap/routes.mjs",
     "tools/pilot/access/run.mjs", "tools/pilot/access/scenarios.mjs",
+    "tools/pilot/access/identity-cases.mjs",
     "tools/pilot/entitlements/report.mjs", "tools/pilot/entitlements/samples.mjs",
+}
+paths = {root / item for item in (
+    "LICENSE", "components/LICENSE", "THIRD_PARTY_NOTICES.md",
+    *test_support,
     "Dockerfile", ".dockerignore", "compose.yaml", "deploy/Caddyfile",
     "deploy/.env.example", "deploy/README.md", "deploy/pack.py",
     "deploy/上游更新.md", "deploy/运营手册.md", ".github/workflows/liquid-glass-upstream.yml",
@@ -133,9 +140,7 @@ with TemporaryDirectory(dir=root) as tmp:
     with ZipFile(staged) as archive:
         required = {
             *deployment_files, "compose.yaml", "Dockerfile", ".dockerignore",
-            "docs/pilot/53.md", "tools/pilot/roadmap/routes.mjs",
-            "tools/pilot/access/run.mjs", "tools/pilot/access/scenarios.mjs",
-            "tools/pilot/entitlements/report.mjs", "tools/pilot/entitlements/samples.mjs",
+            *test_support,
             "prototype/src/compile-service.mjs", "prototype/src/compile-worker.mjs",
             "prototype/src/generation.mjs", "prototype/src/generation-model.mjs",
             "liquid-glass/src/site/space/lab-compile.ts", "liquid-glass/src/site/space/lab-generation.tsx",
