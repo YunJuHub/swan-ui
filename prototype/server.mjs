@@ -215,6 +215,10 @@ async function parseJSON(req,limit=16384) {
 }
 
 function openStore(path, opsFile, rawLibrary, rawMotion, secure, cookieName, demo, autoSources, walkthrough, deployment, libraryFile, motionFile, accessReader, demoBridge) {
+  const mode=process.env.SWAN_SUBMISSION_MODE??(secure||process.env.NODE_ENV==='production'?'static':'full')
+  if(!['static','full'].includes(mode)){
+    throw new Error('SWAN_SUBMISSION_MODE 必须是 static 或 full')
+  }
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(path)
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;')
@@ -225,7 +229,8 @@ function openStore(path, opsFile, rawLibrary, rawMotion, secure, cookieName, dem
     '  account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE) STRICT;',
     'CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);'
   ].join(' '))
-  const hooks={studioCompiler:demoBridge?.compiler,fixtureDirectory:demoBridge?.directory}
+  const staticOnly=mode==='static'
+  const hooks={staticOnly,studioCompiler:demoBridge?.compiler,fixtureDirectory:demoBridge?.directory}
   const ops = openOperations({ db, file:opsFile, check, hooks })
   const traffic = openTraffic(db)
   const studio = openStudio(db,ops,check,hooks)
@@ -249,7 +254,7 @@ function openStore(path, opsFile, rawLibrary, rawMotion, secure, cookieName, dem
   // The deployed server never selects it from request data or environment flags.
   const reads = accessReader?.({db,library,platform,check})
   const generation = openGeneration({db,studio,publishing,check,
-    enabled: !secure && process.env.NODE_ENV !== 'production' &&
+    enabled: !staticOnly && !secure && process.env.NODE_ENV !== 'production' &&
       (demoBridge ? demoBridge.mockGeneration === true : process.env.SWAN_GENERATION === 'mock')})
   const addAccount = db.prepare('INSERT INTO accounts VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(login) DO NOTHING')
   const lookup = db.prepare('SELECT * FROM accounts WHERE login = ?')
@@ -440,8 +445,10 @@ function openStore(path, opsFile, rawLibrary, rawMotion, secure, cookieName, dem
           setState.run(JSON.stringify(state),actor.id)
           rankings.clear()
         }
+        const access=platform.access(actor.id)
+        if(staticOnly)access.staticOnly=true
         return {user:accountUser(actor,platform.roles,{includeUserRole:true}),
-          access:platform.access(actor.id),...readDesk(state,publishing,studio.mine(actor.id))}
+          access,...readDesk(state,publishing,studio.mine(actor.id))}
       }
       const data = req.method === 'GET' ? null : await parseJSON(req,path==='/api/state'?1048576:16384)
       if (path.startsWith('/api/admin/')) {

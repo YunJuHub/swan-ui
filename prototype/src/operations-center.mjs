@@ -85,7 +85,7 @@ export function operationsCenter(ctx,life){
     add('sources','来源更新状态',!sourceIssues,sourceIssues?sourceIssues+' 个来源读取失败或自动更新超过两天未完成。':'已启用来源未发现同步故障，手动更新由编辑安排。','#manage/channels',true)
     add('private','第三方快照公开范围',!archives,archives?
       '已启用的公开来源有 '+[...new Set([...env.web,...env.ai])].join('、')+'，请逐项复核对外授权。':'当前没有向公网开放私人快照或对应的 AI 数据。','',true)
-    add('payments','真实交易关闭',true,demo?'仅隔离环境内的模拟订单有效。':'当前没有真实扣款、退款或转账通道。','#manage/business')
+    add('payments','真实交易关闭',true,demo?'仅隔离环境内的模拟订单有效。':'当前没有真实扣款、退款或转账通道。',demo?'#manage/business':'')
     const bindings={
       filing:[policy.operator,policy.contact,policy.version],rights:[env.web,env.ai,policy.version],
       journey:[settings.inviteOnly?'invite':settings.registration,policy.requireVerified,mail.generation],recovery:[mail.generation]

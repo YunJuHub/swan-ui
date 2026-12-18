@@ -96,6 +96,8 @@ export function FrameSection({ children, id, className = '', inner = '' }: { chi
 
 // ── Footer ──
 
+const icp = import.meta.env.VITE_SWAN_ICP?.trim()
+
 /** English · Türkçe: the same page in the other language. It sits at the foot of every page;
  * the header stays for getting around. */
 function LangSwitch({ locale }: { locale: Locale }) {
@@ -237,6 +239,14 @@ export function SiteFooter({ locale, pathname = '/' }: { locale: Locale; pathnam
             <p className="font-mono">{t.stack}</p>
             <LangSwitch locale={locale} />
           </div>
+          {icp && (
+            <p className="w-full text-center">
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh"
+                className="inline-block max-w-full py-1 wrap-anywhere text-muted-foreground hover:text-foreground">
+                {icp}
+              </a>
+            </p>
+          )}
         </div>
       </div>
     </footer>

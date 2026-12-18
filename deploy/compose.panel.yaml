@@ -1,0 +1,14 @@
+# Merge with compose.yaml. The host reverse proxy terminates TLS.
+services:
+  app:
+    build:
+      args:
+        VITE_SWAN_ICP: "${VITE_SWAN_ICP:?Set the website filing number in .env}"
+    environment:
+      SWAN_SUBMISSION_MODE: static
+      SWAN_PUBLIC_SOURCES: ""
+      SWAN_AI_PUBLIC_SOURCES: ""
+    ports:
+      - "127.0.0.1:14186:4186"
+  caddy:
+    profiles: ["standalone-caddy"]

@@ -50,14 +50,14 @@ function folderTab(value:string,label:string,count:number,index:number) {
 
 const LibraryCard = memo(function LibraryCard({item,locale,t,recent,time,clock,saved,pending,dialog,mutate}:{
   item:Resource;locale:Locale;t:ReturnType<typeof words>;recent:boolean;time:number;clock:Intl.DateTimeFormat;saved:boolean;pending:boolean
-  dialog:(modal:Modal)=>void;mutate:(payload:Record<string,unknown>)=>Promise<void>
+  dialog:(modal:Modal,trigger:HTMLButtonElement)=>void;mutate:(payload:Record<string,unknown>)=>Promise<void>
 }) {
   const id=item.id
   return <ResourceCard item={item} locale={locale} meta={<>
     {recent&&!!time&&<time dateTime={new Date(time).toISOString()} data-swan-hint={new Date(time).toLocaleString(locale)}>{clock.format(time)} · </time>}
     {item.source==='glass'?'Liquid Glass UI':item.author||t[item.kind]} · {t[item.kind]}
   </>} controls={<div className="ws-card-actions" role="group" aria-label={titleFor(item,locale)}>
-    {saved&&!recent&&<GlassButtonGroupItem className="ws-mini" data-swan-hint={t.add} aria-label={t.add} onClick={()=>dialog({action:'file',id})}><Icon name="folder"/></GlassButtonGroupItem>}
+    {saved&&!recent&&<GlassButtonGroupItem className="ws-mini" data-swan-hint={t.add} aria-label={t.add} onClick={event=>dialog({action:'file',id},event.currentTarget)}><Icon name="folder"/></GlassButtonGroupItem>}
     {recent&&<GlassButtonGroupItem disabled={pending} className="ws-mini" data-swan-hint={t.forget} aria-label={t.forget} onClick={()=>void mutate({action:'forget',id})}><Icon name="close"/></GlassButtonGroupItem>}
     <GlassButtonGroupItem className="ws-mini" disabled={pending} data-swan-hint={saved?t.unsave:t.save}
       aria-label={saved?t.unsave:t.save} aria-pressed={saved} onClick={()=>void mutate({action:saved?'unsave':'save',id})}>
@@ -99,6 +99,26 @@ export function Library({desk,recent,locale,patch,pending,suspended}:Props) {
   const [limit,take]=useState(18)
   const [moving,mark]=useState<{id:string;folder:string;include:boolean}>()
   const [revisions,resetCheckbox]=useState<Record<string,number>>({})
+  const fileTrigger=useRef<HTMLButtonElement|null>(null)
+  const fileList=useRef<HTMLDivElement>(null)
+  const fileRow=useRef<HTMLElement|null>(null)
+  // Run after the children commit. Disabling a checkbox can blur it, and a
+  // rejected change replaces the checkbox but keeps its keyed folder row.
+  function restoreFileFocus(section:HTMLElement|null) {
+    if(!section)return
+    if(!modal){
+      const trigger=fileTrigger.current
+      if(!trigger)return
+      if(!pending)fileTrigger.current=null
+      if(document.activeElement!==document.body)return
+      const target=section.contains(trigger)?trigger:section.querySelector<HTMLElement>('.ws-folder-tabs [role=radio][aria-checked=true]')
+      target?.focus()
+    }else if(!pending&&!moving&&fileRow.current){
+      const row=fileRow.current
+      fileRow.current=null
+      if(section.contains(row)&&document.activeElement===document.body)row.querySelector<HTMLElement>('[role=checkbox]')?.focus()
+    }
+  }
   const folderCount=useMemo(()=>folderCounter(locale),[locale])
   const records=useMemo(()=>new Map(desk.records.map(row=>[row.id,row])),[desk.records])
   const saved=useMemo(()=>new Set(desk.saved),[desk.saved])
@@ -143,7 +163,9 @@ export function Library({desk,recent,locale,patch,pending,suspended}:Props) {
     }
     return [...groups]
   },[items,limit,desk.recentAt,today,recent,t,date])
-  const dialog=useCallback((value?:Modal)=>{
+  const dialog=useCallback((value?:Modal,trigger?:HTMLButtonElement)=>{
+    if(trigger)fileTrigger.current=trigger
+    fileRow.current=null
     say('');type(value?.action==='rename'?folder?.name||'':'');open(value)
   },[folder?.name])
   const choose=useCallback((id:string)=>{select(id);take(18)},[])
@@ -151,7 +173,10 @@ export function Library({desk,recent,locale,patch,pending,suspended}:Props) {
     if (pending) return
     say('')
     const file=payload.action==='file'?{id:String(payload.id),folder:String(payload.folder),include:!!payload.include}:undefined
-    if(file)mark(file)
+    if(file){
+      fileRow.current=fileList.current?.querySelector<HTMLElement>('.ws-file-row:focus-within')??null
+      mark(file)
+    }
     let applied=false
     try{
       applied=await patch(payload)
@@ -172,7 +197,7 @@ export function Library({desk,recent,locale,patch,pending,suspended}:Props) {
   // Keep the draft in this account's component, but remove all private DOM and dialogs.
   if(suspended)return null
   const changed=!!q||kind!=='all'||!!active
-  return <section className="ws-collection" aria-label={recent?t.recent:t.saved}>
+  return <section ref={restoreFileFocus} className="ws-collection" aria-label={recent?t.recent:t.saved}>
     {!recent&&<div className="ws-folders" onPointerDownCapture={beginFolderDrag} onPointerUpCapture={endFolderDrag}>
       <GlassTabs size="lg" className="ws-folder-tabs" aria-label={t.folder} options={folders}
         value={folder?.id||(active==='free'&&desk.folders.length?'free':'all')} onValueChange={id=>choose(id==='all'?'':id)}/>
@@ -214,7 +239,7 @@ export function Library({desk,recent,locale,patch,pending,suspended}:Props) {
       text={changed?t.reset:t.browse} action={()=>{if(!changed)return location.assign(localizedPath('/components',locale));choose('');filter('all');query('')}}/>}
     {modal&&<Dialog title={modal.action==='file'?t.add:t[modal.action]} onClose={()=>dialog()}>
       {modal.action==='file'?<>
-        <div className="ws-file-list" role="group" aria-label={t.folder}>{desk.folders.map(f=>{
+        <div ref={fileList} className="ws-file-list" role="group" aria-label={t.folder}>{desk.folders.map(f=>{
           const include=moving?.folder===f.id&&moving.id===modal.id?moving.include:f.items.includes(modal.id!)
           // One glass Checkbox per folder: its own label names the folder and says how many
           // items it holds, so the row carries no second label and one press toggles once.

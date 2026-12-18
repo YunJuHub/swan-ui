@@ -6,6 +6,8 @@ RUN corepack enable pnpm && pnpm install --frozen-lockfile
 COPY liquid-glass/ ./
 COPY prototype/src/ /app/prototype/src/
 ARG SWAN_PUBLIC_ORIGIN
+ARG VITE_SWAN_ICP
+RUN node -e "const s=(process.env.VITE_SWAN_ICP||'').trim();if(s.startsWith('鲁ICP备')&&!/^鲁ICP备[0-9]+号-[0-9]+$/.test(s))throw Error('山东网站请填写含序号的网站备案号')"
 ENV SWAN_PUBLIC_ORIGIN=${SWAN_PUBLIC_ORIGIN}
 RUN node -e "const u=new URL(process.env.SWAN_PUBLIC_ORIGIN); if(u.protocol!=='https:' || u.origin!==process.env.SWAN_PUBLIC_ORIGIN) process.exit(1)" \
     && pnpm build && pnpm exec tsc --noEmit && node scripts/file-build.mjs

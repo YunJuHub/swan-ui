@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { runInNewContext } from 'node:vm'
-import { canOpenQueue, canHandleQueue } from '../../../liquid-glass/src/site/ops/operations-access.ts'
+import { canOpenQueue, canHandleQueue, hasOpsPermission } from '../../../liquid-glass/src/site/ops/operations-access.ts'
 import { routes } from '../roadmap/routes.mjs'
 
 const { parse } = createRequire(new URL('../../../prototype/package.json', import.meta.url))('@babel/parser')
@@ -25,8 +25,8 @@ function selectors(file, component, names) {
 
 const dashboard = selectors('admin.tsx', 'Dashboard', ['legacyEditorPermissions', 'isOwner', 'isStaff',
   'permissionsOf', 'can', 'canAny', 'navigation', 'allowed', 'owner', 'permissions', 'groups'])
-const platform = selectors('platform.tsx', 'Platform', ['sections', 'permitted', 'groups'])
-const visible = runInNewContext(stripTypeScriptTypes(`user => {
+const platform = selectors('platform.tsx', 'Platform', ['sections', 'groups'])
+const visible = runInNewContext(stripTypeScriptTypes(`(user, demo) => {
   ${dashboard}
   const main = groups.flatMap(group => group.items)
   const child = props => {
@@ -34,7 +34,7 @@ const visible = runInNewContext(stripTypeScriptTypes(`user => {
     return groups.flatMap(group => group.items.map(entry => entry[0]))
   }
   return { main, child: main.includes('manage') ? child({ owner, permissions }) : [] }
-}`))
+}`), { hasOpsPermission })
 
 const primary = ['overview', 'analytics', 'review', 'manage', 'resources', 'quality', 'roles', 'users', 'audit', 'settings']
 const secondary = ['today', 'feedback', 'curate', 'channels', 'picks', 'features', 'recommend',
@@ -51,7 +51,11 @@ const expected = {
 
 export async function compareMenu(role, client, member) {
   const { user } = await client.call('me')
-  const { main, child } = visible(user)
+  // The HTTP fixture is a demo. The free site omits only the business entry.
+  const { main, child } = visible(user, true)
+  const free = visible(user, false)
+  assert.deepEqual(Array.from(free.main), expected[role], role)
+  assert.deepEqual(Array.from(free.child), Array.from(child).filter(key => key !== 'business'), role)
   assert.deepEqual(Array.from(main), expected[role], role)
   if (role === 'owner') assert.deepEqual(Array.from(child), secondary)
   const map = {

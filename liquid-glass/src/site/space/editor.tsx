@@ -21,7 +21,7 @@ import { FullscreenBar, useLabFullscreen } from './lab-fullscreen'
 import { LiveFrame, type SourceIssue } from './lab-frame'
 import { labWords } from './lab-words'
 import { useLabDraft } from './lab-draft'
-import { isProjectCode } from './lab-project'
+import { isProjectCode, isStaticSource } from './lab-project'
 import { LabHistory, type Revision } from './lab-history'
 import { PassiveCover } from './lab-cover'
 import type { Desk } from './model'
@@ -54,7 +54,8 @@ const EditorInput=memo(function EditorInput({field,set,...props}:GlassInputProps
 
 // Use the kit's lens with its underlying segmented control here. Project files
 // need a disabled HTML option and fixed remixes need all origins locked.
-const EditorSettings=memo(function EditorSettings({locale,origin,format,project,disabled,fixed,set,changeFormat}:{
+const EditorSettings=memo(function EditorSettings({locale,origin,format,project,disabled,fixed,set,changeFormat,staticOnly}:{
+  staticOnly:boolean
   locale:Locale;origin:Fields['origin'];format:Fields['format'];project:boolean;disabled:boolean;fixed:boolean
   set:SetField;changeFormat:(value:Fields['format'])=>void
 }){
@@ -76,7 +77,7 @@ const EditorSettings=memo(function EditorSettings({locale,origin,format,project,
       <SegmentedControl<Fields['format']> className="we-formats" data-glass-host="" aria-label={w.format}
         value={format} disabled={disabled} onValueChange={value=>{if(value&&value!==format)changeFormat(value)}}>
         <GlassLens value={format} disabled={disabled}/>
-        {formats.map(value=><SegmentedControlItem key={value} value={value} disabled={value==='html'&&project}>
+        {formats.filter(value=>!staticOnly||value!=='code').map(value=><SegmentedControlItem key={value} value={value} disabled={value==='html'&&project}>
           {format===value&&<span data-glass-highlight="" aria-hidden/>}
           <span>{w[value]}</span>
         </SegmentedControlItem>)}
@@ -134,6 +135,9 @@ export function Editor(props:Props) {
       .catch(()=>{if(!ctrl.signal.aborted)fail(true)})
     return ()=>ctrl.abort()
   },[id,remix])
+  if(props.access.staticOnly&&data&&!isStaticSource(data)){
+    return <Empty title={writing(locale).staticBlocked} action={props.finish} text={t.back} icon="lock"/>
+  }
   const deny=remix&&data&&(!data.code||data.license==='reference'||data.origin==='find')
   if(failed||deny)return <Empty title={t.missing} action={props.finish} text={t.back} icon="works"/>
   if ((id||remix)&&!data) return <div className="ws-wait">{t.loading}</div>
@@ -141,6 +145,7 @@ export function Editor(props:Props) {
 }
 function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props&{seed?:Initial}) {
   const t=useMemo(()=>words(locale),[locale]),w=writing(locale)
+  const staticOnly=access.staticOnly===true
   const [base,replaceBase]=useState(seed)
   const [saved,setSaved]=useState<Saved|undefined>(initialId?base:undefined)
   const [draftVersion,setDraftVersion]=useState<number|undefined>(()=>base?.version)
@@ -202,12 +207,12 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
   const l=labWords(locale)
   const locked=!!id&&base?.id===id&&base.status==='pending'
   const rescue=useLabDraft(account,id?'work:'+id:remix?'remix:'+remix:'new',
-    {form,amount,cover,coverStatus,version:draftVersion},dirty,locked)
+    {form,amount,cover,coverStatus,version:draftVersion},dirty,locked,staticOnly)
   const origin=form.origin
   const found=origin==='find',isLink=found||form.format==='link'
   const screen=useLabFullscreen(!isLink&&!locked)
   const html=!found&&form.format==='html'
-  const live=!isLink&&!html&&!!form.code.trim()
+  const live=!staticOnly&&!isLink&&!html&&!!form.code.trim()
   const fixed=origin==='remix'&&/^\/community\?item=sw-[0-9a-f]{20}$/.test(form.source)
   const art=cover===undefined?saved?.picture?'/api/showcase/'+id+'/draft?v='+saved.version:'':cover
   const propose=dirty&&!art&&cover!==null&&!locked&&!busy
@@ -221,19 +226,22 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
     edit(prev=>({...prev,[key]:value}))
   },[mark])
   const changeFormat=useCallback((value:Fields['format'])=>{
+    if(staticOnly&&value==='code')return
     set('format',value)
     advance(n=>n+1);restoredFrom(undefined)
     reset(last=>({key:last.key+1,auto:true}))
-  },[set])
+  },[set,staticOnly])
   const update=useCallback((code:string,launch?:'run'|'project')=>{
+    if(staticOnly&&(launch||isProjectCode(code))){say(w.staticOnly);return}
     mark(true);say('');locate(undefined)
     advance(n=>n+1);restoredFrom(undefined)
     if(launch==='run')reset(last=>({key:last.key+1,auto:true}))
     edit(prev=>({...prev,code,format:launch?'code':prev.format}))
-  },[mark])
+  },[mark,staticOnly,w.staticOnly])
   const runChanged=useCallback((auto:boolean)=>reset(prev=>({...prev,auto})),[])
   const requestSave=useCallback(()=>formRef.current?.requestSubmit(),[])
   function restoreCode(item:Revision){
+    if(staticOnly&&!isStaticSource(item)){say(w.staticBlocked);return}
     edit(prev=>({...prev,code:item.code,format:item.format}))
     advance(n=>n+1);restoredFrom(item.version)
     mark(true);accept(false);share(false);autoSet(false);historySet(false);say('');locate(undefined)
@@ -242,6 +250,7 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
   function recover(){
     const cached=rescue.recovery
     if(cached){
+      if(staticOnly&&!isStaticSource(cached.form)){say(w.staticBlocked);return}
       edit(cached.form);setCover(cached.cover);amountSet(cached.amount)
       advance(n=>n+1)
       setCaptureCode(cached.coverStatus==='stale'?null:cached.coverStatus==='preview'?cached.form.code:undefined)
@@ -275,11 +284,11 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
         if(controller.signal.aborted)return
         const problem=previewFailure(err instanceof ApiIssue?err.status:undefined)
         if(problem)reportOutage(problem)
-        else draw({revision:sourceRevision,error:err instanceof ApiIssue&&locale==='zh'?err.message:w.failed})
+        else draw({revision:sourceRevision,error:staticOnly?w.staticFailed:err instanceof ApiIssue&&locale==='zh'?err.message:w.failed})
       }).finally(()=>window.clearTimeout(deadline))
     },400)
     return ()=>{window.clearTimeout(timer);window.clearTimeout(deadline);controller.abort()}
-  },[form.code,html,account,locale,w.failed,sourceRevision,attempt])
+  },[form.code,html,account,locale,w.failed,w.staticFailed,staticOnly,sourceRevision,attempt])
   async function uploadImage(file?:File){
     if(!file||busy||inFlight.current)return
     setBusy(true);say('')
@@ -315,6 +324,7 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
   }
   async function persist(action?:string|null){
     if (busy||locked||inFlight.current)return
+    if(staticOnly&&!isStaticSource(form)){say(w.staticBlocked);return}
     const copy=action==='copy'
     if(conflict&&!copy){resolve('show');return}
     const submit=action==='submit',exit=submit||action==='exit'
@@ -362,6 +372,7 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
       const next=await api<Initial>('/api/studio?item='+encodeURIComponent(id))
       if(!mounted.current||location.hash!==route)return
       if(next.id!==id||!Number.isSafeInteger(next.version)||typeof next.code!=='string')throw Error()
+      if(staticOnly&&!isStaticSource(next)){say(w.staticBlocked);return}
       rescue.clear();resolve(undefined);replaceBase(next);commit(next)
       rememberCode(next.code);edit({...next,code:next.code})
       advance(n=>n+1);savedAt(sourceRevision+1);restoredFrom(undefined)
@@ -421,7 +432,7 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
         {saveStatus}
       </div>}
     </div>
-    {history&&saved&&<LabHistory account={account} id={saved.id} code={form.code} format={form.format} locale={locale}
+    {history&&saved&&<LabHistory account={account} id={saved.id} code={form.code} format={form.format} locale={locale} staticOnly={staticOnly}
       restore={restoreCode} close={()=>historySet(false)}/>}
     {leaving&&<Dialog title={w.discard} onClose={()=>showLeave(false)}>
       <footer>
@@ -438,6 +449,8 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
       </footer>
     </Dialog>}
     {base?.reason&&<p className="ws-reason">{t.feedback} · {base.reason}</p>}
+    {staticOnly&&<p className="ws-reason">{w.staticOnly}</p>}
+    {rescue.protectedDraft&&<p className="ws-reason" role="status">{w.staticCache}</p>}
     {locked&&<p className="ws-reason"><Icon name="lock" size={16}/>{w.blocked}</p>}
     <form ref={formRef} onSubmit={save} noValidate onKeyDownCapture={e=>{
       // Enter on the editor's view selectors must not implicitly submit a draft.
@@ -447,7 +460,7 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
         e.stopPropagation()
       }
     }}>
-      <EditorSettings locale={locale} origin={origin} format={form.format} project={isProjectCode(form.code)}
+      <EditorSettings locale={locale} origin={origin} format={form.format} project={isProjectCode(form.code)} staticOnly={staticOnly}
         disabled={busy||locked} fixed={fixed} set={set} changeFormat={changeFormat}/>
       <div ref={screen.ref} className="we-workspace sn-panel" data-link={isLink||undefined} data-fullscreen={screen.view}
         role={screen.view?'dialog':undefined} aria-modal={screen.view?true:undefined} aria-label={screen.view?l.editor:undefined}>
@@ -470,7 +483,7 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
         </Dialog>}
         <fieldset disabled={busy||locked}>
           {isLink?<div className="we-link">{sourceField}<small>{w.linkHelp}</small></div>:
-            <LabEditor locale={locale} html={html} sample={example} code={form.code} savedCode={savedCode} work={{...form,price}} disabled={busy||locked}
+            <LabEditor locale={locale} html={html} staticOnly={staticOnly} sample={example} code={form.code} savedCode={savedCode} work={{...form,price}} disabled={busy||locked}
               revision={sourceRevision} savedRevision={savedRevision} version={saved?.version} restored={restored}
               expand={locked?undefined:screen.toggle}
               error={html&&preview?.revision===sourceRevision?preview.error:undefined} update={update} issue={issue}/>}
@@ -501,10 +514,10 @@ function FormEditor({id:initialId,remix,finish,locale,account,access,seed}:Props
           </>}
         </aside>
       </div>
-      {!isLink&&!locked&&<LabGeneration locale={locale} account={account} disabled={generationDisabled} id={id} version={saved?.version}
+      {!staticOnly&&!isLink&&!locked&&<LabGeneration locale={locale} account={account} disabled={generationDisabled} id={id} version={saved?.version}
         beginApply={beginApply} endApply={()=>{inFlight.current=false;setBusy(false)}} onSaved={applyGenerated}/>}
       {!isLink&&<div className="we-guide">
-        <small><Icon name="security" size={15}/>{l.trust}</small>
+        <small><Icon name="security" size={15}/>{staticOnly?w.notice:l.trust}</small>
         <details className="wl-shortcuts swan-disclosure">
           <summary>{l.shortcuts}</summary>
           <div><kbd className="sn-kbd">Ctrl / ⌘ + S</kbd>{w.save}</div>

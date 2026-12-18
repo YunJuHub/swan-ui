@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formats, licenses, kinds, origins, type Fields } from './model'
-import { projectLimit } from './lab-project'
+import { isStaticSource, projectLimit } from './lab-project'
 
 const prefix='swan:studio:'
 type Draft={form:Fields&{code:string};cover?:string|null;amount:string;coverStatus?:'preview'|'stale';version?:number}
@@ -30,9 +30,19 @@ function restore(key:string,base:Draft){
 }
 // A tab-local rescue copy, scoped to owner and the version opened. Never persist
 // rights consent, routes or server metadata. Saving a draft always uses the API.
-export function useLabDraft(account:string,keyPart:string,current:Draft,dirty:boolean,locked:boolean){
-  const key=prefix+account+':'+keyPart
-  const [recovery,offer]=useState(()=>locked?undefined:restore(key,current))
+export function useLabDraft(account:string,keyPart:string,current:Draft,dirty:boolean,locked:boolean,staticOnly=false){
+  const primary=prefix+account+':'+keyPart
+  // A static edit must never replace an incompatible tab-local draft, even on pagehide.
+  const [cache,setCache]=useState<{protectedKey?:string;recovery?:Draft}>(()=>{
+    const cached=locked?undefined:restore(primary,current)
+    if(staticOnly&&cached&&!isStaticSource(cached.form)){
+      return {protectedKey:primary,recovery:restore(primary+':static',current)}
+    }
+    return {recovery:cached}
+  })
+  const protectedDraft=cache.protectedKey===primary
+  const key=protectedDraft?primary+':static':primary
+  function close(){setCache({protectedKey:cache.protectedKey})}
   const [status,set]=useState<'cached'|'cacheFailed'>()
   const discard=useRef('')
   const data=useRef(current)
@@ -71,16 +81,16 @@ export function useLabDraft(account:string,keyPart:string,current:Draft,dirty:bo
   function clear(){
     discard.current=key
     try{sessionStorage.removeItem(key)}catch{}
-    offer(undefined);set(undefined)
+    close();set(undefined)
   }
   function saved(id:string,clean:boolean,nextVersion?:number){
     if(clean){clear();return}
     // The request saved an older revision. Keep the latest edit recoverable
     // under the URL about to be installed, even before the debounce runs.
-    const next=prefix+account+':work:'+id
+    const next=keyPart==='work:'+id?key:prefix+account+':work:'+id
     const result=persist(next,nextVersion)
     if(next!==key&&result==='cached')clear()
     set(result)
   }
-  return {recovery,status,close:()=>offer(undefined),clear,saved}
+  return {recovery:cache.recovery,protectedDraft,status,close,clear,saved}
 }

@@ -62,7 +62,8 @@ export function WorkInsights({id,desk,locale}:Area&{id:string}){
   const {data,...request}=useData<Details>('/api/insights?item='+id+'&days='+days,desk.user.id)
   const back=<a className="sp-link" href="#stats"><Icon name="back" size={15}/>{t.overview}</a>
   if(request.failed)return <>{back}<State locale={locale} {...request}/></>
-  const {series=[],remixes=[],parent,earnings}=data??{}
+  const {series=[],remixes=[],parent}=data??{}
+  const earnings=desk.access.demo?data?.earnings:null
   const available=measures.filter(key=>key!=='earned'||!!earnings)
   const detail=(work:string)=>localizedPath('/community?item='+work,locale)
   const count=(n:number|null,key:Metric)=>formatMetric(n,key,locale)
@@ -132,8 +133,10 @@ export function WorkInsights({id,desk,locale}:Area&{id:string}){
             <div><span>{t.sold}</span><strong>{earnings.sold.toLocaleString(locale)}</strong></div>
           </>}
         </div>
-        <p>{earnings?t.incomeInfo:t.offline}</p>
-        {earnings&&<a href="#income" className="sp-link">{c.income}<Icon name="forward" size={14}/></a>}
+        {earnings&&<>
+          <p>{t.incomeInfo}</p>
+          <a href="#income" className="sp-link">{c.income}<Icon name="forward" size={14}/></a>
+        </>}
       </div>
       <div className="ci-relations sn-rail">
         {parent&&<><h3>{w.originalWork}</h3>{relation(parent)}</>}

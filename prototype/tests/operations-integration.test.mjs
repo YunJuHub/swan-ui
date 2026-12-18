@@ -114,6 +114,8 @@ const update = (data,status=200) => ({method:'PATCH',data,status})
 
 test('公网运营 · 注册不授予管理权，站长可分配运营、停用和恢复用户，变更记录可追溯', async t => {
   const {admin,visitor,client} = await fixture(t)
+  const payments=(await admin('/api/admin/readiness')).entries.find(entry=>entry.id==='payments')
+  assert.equal(payments.href,'')
   const member = client()
   const data = {name:'测试运营',password:randomUUID()}
   const {user} = await member('/api/register',{data})

@@ -122,6 +122,28 @@ test('invalid ids and unsafe metadata URLs are rejected or removed', () => {
   assert.equal({}.bad, undefined)
 })
 
+test('dependency arrays retain scoped names, versions and bare packages across prompt normalization', () => {
+  const dependencies = ['@ui-sdk/core@0.1.0-beta.13', 'react@^19', '@scope/bare', 'motion']
+  const expected = { '@ui-sdk/core': '0.1.0-beta.13', react: '^19', '@scope/bare': 'unspecified', motion: 'unspecified' }
+  const item = normalizeItem({ ...glass, dependencies })
+  assert.deepEqual(item.dependencies, expected)
+  assert.deepEqual(normalizeItem(item).dependencies, expected)
+  assert.deepEqual(normalizeItem(glass).dependencies, glass.dependencies)
+  const batch = buildBatchPrompt([item, community])
+  const rows = [...batch.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map(match => JSON.parse(match[1]))
+  assert.deepEqual(rows[0].dependencies, expected)
+  assert.equal(rows[1].dependencies, undefined)
+})
+
+test('malformed dependency specs cannot introduce package keys or unsafe version text', () => {
+  const dependencies = [
+    '__proto__@1', 'constructor@1', 'prototype@1', '@missing@1', 'bad/path@1',
+    'empty@', 'extra@1@2', 'local@file:../pkg', 'url@https://example.invalid',
+    'control@1\nnext', 'shell@1;command', 'long@' + '1'.repeat(81), null, {}, 'safe@~2.1',
+  ]
+  assert.deepEqual(normalizeItem({ ...glass, dependencies }).dependencies, { safe: '~2.1' })
+})
+
 test('integration guides include fixed scaffolds without interpolating untrusted titles', () => {
   const malicious = {
     ...community,

@@ -108,6 +108,11 @@ test('search flow copies tailored prompt and strips loopback links for cloud too
   const prompt = mock.state.clipboard[0]
   assert.match(prompt, /Glass Button/)
   assert.match(prompt, /Lovable/)
+  const metadata = JSON.parse(prompt.split('```json\n')[1].split('\n```')[0])
+  assert.deepEqual(Object.entries(metadata.dependencies), [
+    ['@ui-sdk/core', '0.1.0-beta.13'],
+    ['@ui-sdk/react', '0.1.0-beta.13'],
+  ])
   assert.match(prompt, /Bilal Abdullah Gürşen/)
   assert.match(prompt, /Liquid Glass UI/)
   assert.match(prompt, /MIT/)

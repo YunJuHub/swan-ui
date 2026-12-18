@@ -4,7 +4,7 @@
 >
 > **Scope**　This guide is for authorized deployments. Except where separately licensed, you may modify and run the site locally to develop and test contributions. Independent deployment or commercial use of the full site requires separate permission under the [repository license](../LICENSE). For local development, use the full repository, follow the [setup guide](https://github.com/ithtelab/swan-ui/blob/main/docs/develop.en.md), and run `node tools/dev.mjs`.
 
-这套配置在 Linux 服务器上运行天鹅 UI。Caddy 负责 HTTPS，Node 负责前台、账户、预览和 AI 工具。网站域名只填一次，构建时的站点链接和运行时的 MCP 地址使用同一个域名。
+这套配置在 Linux 服务器上运行天鹅 UI。默认由 Caddy 负责 HTTPS，Node 负责前台、账户、预览和 AI 工具。网站域名只填一次，构建时的站点链接和运行时的 MCP 地址使用同一个域名。已有 Nginx 请参阅[宝塔免费版](宝塔免费版.md)。
 
 站长日常值班、编辑收录、分享素材、数据口径和事故处理请看[运营手册](运营手册.md)。健康分层、完整备份、发布门禁、维护页、邀请制灰度与国内服务器运行检查请看[上线运行手册](上线运行手册.md)。
 
@@ -123,6 +123,10 @@ docker compose exec -T app node src/operations.mjs bootstrap '已确认的本站
 演示环境的 30 天会员、365 天会员初始价格分别为 29 元和 249 元。单件组件允许 1 至 999 元，默认分成 80%。会员仅解锁标明「会员可用」的组件，到期自动结束。单件销售按整数分记账，退款审核会冻结对应分成，已结算后退款形成待抵扣余额。没有接入真实支付、提现或自动续费。演示数据和快捷身份切换由开发机独立进程提供，部署包不包含演示站入口。
 
 ## 开放投稿之前
+
+免费版默认使用 `SWAN_SUBMISSION_MODE=static`，只接收受限的静态 HTML 和链接。使用 Compose、配置公开站点地址或设置 `NODE_ENV=production` 时，未填写该变量也会采用静态模式。升级已有实例前请核对旧代码稿件，静态模式会停止其交互预览和新增审批，保留撤稿与下架能力。
+
+下文涉及多文件交互工程的步骤限完整模式。独立本机开发与演示默认保留完整模式。公开环境须先完成[编译与预览隔离验收](https://github.com/ithtelab/swan-ui/issues/347)，再明确设置 `SWAN_SUBMISSION_MODE=full` 并重启。单独打开配置不会提供独立域名或系统资源隔离。
 
 1. 把注册和投稿范围限定在已能及时处理审核、举报的用户规模内。准备署名与授权规则、内容下架和申诉联系方式、用户数据与账号处理流程。需要独立复核时由另一名运营处理，首位站长拥有最高权限。
 2. 通过 `/dashboard#new` 分别试投原创、二创和站外推荐，在 `/admin#review` 核对声明、来源、可用许可、二创说明及实际预览。站外推荐只存链接、介绍和封面。上传者需有权使用其封面。站内二创保留署名和原许可。新版本通过前保留上一个已发布版本。

@@ -14,12 +14,12 @@ const notices={
   ko:['불러오는 중…','코드 보기','소스 파일 없음','빌드 종속성이 필요합니다','실행 오류','표시할 내용 없음','시간 초과','독립 실행 화면이 없습니다','유효한 예제 데이터가 없습니다'],
   tr:['Yükleniyor…','Kodu göster','Kaynak dosyası yok','Eksik bağımlılıklar','Çalıştırma hatası','Görünür çıktı yok','Zaman aşımı','Bağımsız görünüm yok','Geçerli örnek veriler eksik'],
 }
-const announcements:Record<Locale,{ready:string;retryOnly:string;retryOrCode:string}>={
-  zh:{ready:'预览已就绪',retryOnly:'。可以重试。',retryOrCode:'。可以重试或查看源码。'},
-  en:{ready:'Preview ready',retryOnly:'. You can retry.',retryOrCode:'. You can retry or view code.'},
-  ja:{ready:'プレビューの準備ができました',retryOnly:'。再試行できます。',retryOrCode:'。再試行するかコードを表示できます。'},
-  ko:{ready:'미리보기가 준비되었습니다',retryOnly:'. 재시도할 수 있습니다.',retryOrCode:'. 재시도하거나 코드 보기를 선택할 수 있습니다.'},
-  tr:{ready:'Önizleme hazır',retryOnly:'. Yeniden deneyebilirsiniz.',retryOrCode:'. Yeniden deneyebilir veya kodu gösterebilirsiniz.'},
+const announcements:Record<Locale,{actions:string;ready:string;retryOnly:string;retryOrCode:string}>={
+  zh:{actions:'预览操作',ready:'预览已就绪',retryOnly:'。可以重试。',retryOrCode:'。可以重试或查看源码。'},
+  en:{actions:'Preview actions',ready:'Preview ready',retryOnly:'. You can retry.',retryOrCode:'. You can retry or view code.'},
+  ja:{actions:'プレビュー操作',ready:'プレビューの準備ができました',retryOnly:'。再試行できます。',retryOrCode:'。再試行するかコードを表示できます。'},
+  ko:{actions:'미리보기 작업',ready:'미리보기가 준비되었습니다',retryOnly:'. 재시도할 수 있습니다.',retryOrCode:'. 재시도하거나 코드 보기를 선택할 수 있습니다.'},
+  tr:{actions:'Önizleme işlemleri',ready:'Önizleme hazır',retryOnly:'. Yeniden deneyebilirsiniz.',retryOrCode:'. Yeniden deneyebilir veya kodu gösterebilirsiniz.'},
 }
 
 type Props={item:SnapshotEntry['info'];locale:Locale;tile?:boolean;fit?:boolean;openCode?:()=>void;sample?:(value:boolean)=>void}
@@ -188,7 +188,7 @@ export function SnapshotPreview({item,locale,tile=false,fit=true,openCode,sample
       <span key={tile?undefined:attempt+':'+reason} role={tile?undefined:'alert'} aria-atomic={tile?undefined:'true'}>
         {errorText}{actionHint&&<span className="sr-only">{actionHint}</span>}
       </span>
-      {!tile&&canRender&&(openCode?<GlassButtonGroup size="sm" tempo="quick" aria-label={UI[locale].code.preview} className="bg-surface text-foreground">
+      {!tile&&canRender&&(openCode?<GlassButtonGroup size="sm" tempo="quick" aria-label={live.actions} className="bg-surface text-foreground">
         <GlassButtonGroupItem onClick={retry}>{labels(locale).retry}</GlassButtonGroupItem>
         <GlassButtonGroupSeparator />
         <GlassButtonGroupItem onClick={openCode}>{texts[1]}</GlassButtonGroupItem>

@@ -55,7 +55,7 @@ const pages = {
   overview: ['运营总览', GridViewIcon, '查看站点的访问趋势、资源状态和最近操作。'],
   analytics: ['访问统计', ChartLineData01Icon, '按北京时间汇总，保留最近 90 天的匿名访问数据。'],
   review: ['投稿审核', CheckmarkCircle02Icon, '核对原创、二创与全球收录的署名和许可，处理作品举报。'],
-  manage: ['平台运营', Globe02Icon, '发现全球设计，维护编辑精选，处理认证、版权与商业配置。'],
+  manage: ['平台运营', Globe02Icon, '发现全球设计，维护编辑精选，处理认证与版权申诉。'],
   resources: ['资源管理', Layers01Icon, '管理组件、网站案例与设计灵感在前台和 AI 目录中的展示。'],
   quality: ['内容质量', FileValidationIcon, '核对重复候选、来源许可、预览异常和人工可访问性记录。'],
   roles: ['角色权限', ShieldUserIcon, '查看团队职责、本人权限和最小权限矩阵。'],
@@ -362,7 +362,7 @@ function Dashboard({user,demo,exit,recheck,denied}:{
         </div>}
         {analytic ? <Analytics days={days} period={period} detail={page==='analytics'} refresh={refresh} owner={owner} permissions={permissions}/> :
           page==='review'?<Review account={user.id} owner={owner} canDecide={can(user,'review.decide')} refresh={refresh} changed={changed} notify={notify}/>:
-          page==='manage'?<Platform account={user.id} owner={owner} permissions={permissions} refresh={refresh} changed={changed} notify={notify}/>:
+          page==='manage'?<Platform demo={demo} account={user.id} owner={owner} permissions={permissions} refresh={refresh} changed={changed} notify={notify}/>:
           page==='quality'?<Quality account={user.id} owner={owner} refresh={refresh} changed={changed} notify={notify}/>:
           page==='roles'?<Roles account={user.id} owner={owner} refresh={refresh} changed={changed} notify={notify}/>:
           page==='settings' ? <Configuration account={user.id} refresh={refresh} onSaved={changed} notify={notify}/> :

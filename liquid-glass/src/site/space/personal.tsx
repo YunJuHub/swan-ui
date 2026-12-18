@@ -19,10 +19,16 @@ import { CollectionsStudio } from './collections'
 
 type Props=Area&{tab:Personal;workId?:string;privacyCase?:boolean}
 
-export function PersonalHome({tab,workId,privacyCase,...props}:Props){
+export function PersonalHome({tab:requested,workId,privacyCase,...props}:Props){
   const {locale,desk}=props
   const t=copyFor(locale)
   const enabled=desk.access.demo
+  const tab=!enabled&&(requested==='income'||requested==='wallet')?'stats':requested
+  useLayoutEffect(()=>{
+    if(tab!==requested&&location.hash==='#'+requested){
+      history.replaceState(history.state,'','#'+tab)
+    }
+  },[requested,tab])
   const isAuthor=tab==='profile'||tab==='network'||tab==='albums'
   const tabs=personal.filter(k=>enabled||!['income','wallet'].includes(k))
   const source=useData<GrowthNetwork>(isAuthor?'/api/network':'')
@@ -44,7 +50,7 @@ export function PersonalHome({tab,workId,privacyCase,...props}:Props){
       {tab==='feedback'?<MemberFeedback {...props}/>:
         tab==='stats'?workId?<WorkInsights key={workId} {...props} id={workId}/>:<Insights {...props}/>:tab==='inbox'?<Inbox {...props}/>:
         tab==='security'?<AccountSafety {...props}/>:tab==='rights'?<Disputes privacyCase={privacyCase} {...props} workId={workId}/>:
-        tab==='wallet'||tab==='income'?enabled?<Wallet {...props} income={tab==='income'}/>:<p>{t.simulation}</p>:
+        tab==='wallet'||tab==='income'?<Wallet {...props} income={tab==='income'}/>:
         !source.data?<State locale={locale} {...source}/>:tab==='albums'?<><Portfolio {...props} data={source.data} reload={source.retry}/>
           <CollectionsStudio locale={locale} desk={desk} data={source.data} reload={source.retry}/></>:
         tab==='profile'?<ProfileEditor {...props} data={source.data} reload={source.retry}/>:<Following {...props} data={source.data} reload={source.retry}/>}
