@@ -306,7 +306,32 @@ test('packed deployment archive from isolated clean copy has zero broken relativ
     assert.ok(existsSync(zipPath), 'deploy/pack.py should produce swan-ui-deploy.zip inside stageDir')
     assert.ok(existsSync(shaPath), 'deploy/pack.py should produce swan-ui-deploy.zip.sha256 inside stageDir')
 
-    const { docs, mdFiles, broken } = inspectArchiveLinks(python, zipPath, stageDir)
+    const { names, docs, mdFiles, broken } = inspectArchiveLinks(python, zipPath, stageDir)
+    // A checkout has the identity fixture even when the shipping ZIP omits it.
+    // Exercise the separate release gate with a fresh, correctly hashed ZIP.
+    const dependency = 'tools/pilot/access/identity-cases.mjs'
+    assert.ok(names.includes(dependency), 'the packaged access test needs its identity scenarios')
+    const damaged = join(stageDir, 'missing-identity.zip')
+    const partial = spawnSync(python, ['-B', '-X', 'utf8', '-c', [
+      'import hashlib, pathlib, sys, zipfile',
+      'path = pathlib.Path(sys.argv[2])',
+      'with zipfile.ZipFile(sys.argv[1]) as src, zipfile.ZipFile(path, "x", zipfile.ZIP_DEFLATED) as dst:',
+      '    for name in src.namelist():',
+      '        if name != sys.argv[3]: dst.writestr(name, src.read(name))',
+      'digest = hashlib.sha256(path.read_bytes()).hexdigest()',
+      'path.with_suffix(".zip.sha256").write_text(digest + "  " + path.name + "\\n", encoding="ascii")',
+    ].join('\n'), zipPath, damaged, dependency], { encoding: 'utf8', windowsHide: true })
+    assert.equal(partial.status, 0, partial.stderr)
+    const verify = path => spawnSync(python, ['-B', '-X', 'utf8', 'deploy/release-gate-checks.py',
+      'archive', '--zip', path, '--checksum', path + '.sha256'],
+    { cwd: stageDir, encoding: 'utf8', windowsHide: true })
+    const complete = verify(zipPath)
+    assert.equal(complete.status, 0, complete.stderr || complete.stdout)
+    const rejected = verify(damaged)
+    assert.equal(rejected.status, 1, rejected.stderr || rejected.stdout)
+    const report = JSON.parse(rejected.stdout)
+    assert.deepEqual(report.missing, [dependency])
+    assert.deepEqual(report.errors, ['archive_required_file_missing'])
     assert.ok(mdFiles.length >= 31, `expected at least 31 Markdown files in archive, got ${mdFiles.length}`)
     assert.ok(mdFiles.includes('deploy/创作编辑器.md'), 'archive must contain deploy/创作编辑器.md')
     assert.deepEqual(broken, [], `broken relative links inside deployment archive:\n${JSON.stringify(broken, null, 2)}`)
